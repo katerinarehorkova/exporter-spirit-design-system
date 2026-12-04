@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "fileKey": "UMd06VnGrAE5xheb4C8QEg",
+    "targets": [
+      {
+        "brand": "Spirit",
+        "out": "packages/icons/src/svg",
+        "assets": ["icons"]
+      }
+    ]
+  },
+  "tokens": {
+    "targets": [
+      {
+        "fileKey": "BXRF3VABXQm2TGkL0nwS4i",
+        "brand": "Spirit",
+        "out": "packages/design-tokens/src",
+        "fontReplacements": [{ "search": "'Roboto Mono', sans-serif", "replace": "'Roboto Mono', monospace" }]
+      }
+    ]
+  }
+}
