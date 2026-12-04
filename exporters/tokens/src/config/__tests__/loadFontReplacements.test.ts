@@ -88,6 +88,18 @@ describe('loadFontReplacements', () => {
     await expect(loadFontReplacements(configPath)).rejects.toThrow(/tokens\.fontReplacements/);
   });
 
+  it('should not validate the search pattern when the replacement is empty', async () => {
+    const configPath = path.join(temporaryDirectory, 'spirit.config.json');
+    const fontReplacements = [
+      { search: '(', replace: '' },
+      { search: 'Inter', replace: 'Sans' },
+    ];
+
+    await writeFile(configPath, JSON.stringify({ tokens: { fontReplacements } }));
+
+    await expect(loadFontReplacements(configPath)).resolves.toEqual(fontReplacements);
+  });
+
   it('should throw when a search is not a valid regular expression', async () => {
     const configPath = path.join(temporaryDirectory, 'spirit.config.json');
 
