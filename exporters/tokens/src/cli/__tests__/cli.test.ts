@@ -94,6 +94,8 @@ describe('runTokensCli', () => {
       await run([
         'sync',
         `--repository-root=${root}`,
+        '--file-key',
+        'file-b',
         '--brand',
         'Other',
         '--out',
@@ -123,6 +125,25 @@ describe('runTokensCli', () => {
     expect(body).toContain('## Figma Publish Notes\n\nAdded radius tokens');
   });
 
+  it('should select a target by file key when the brand is shared', async () => {
+    await writeFile(
+      path.join(root, 'spirit.config.json'),
+      JSON.stringify({
+        tokens: {
+          targets: [
+            { fileKey: 'file-a', brand: 'Spirit', out: 'tokens/a' },
+            { fileKey: 'file-b', brand: 'Spirit', out: 'tokens/b' },
+          ],
+        },
+      }),
+    );
+
+    await run(['sync', `--repository-root=${root}`, '--file-key=file-b', '--brand=Spirit', '--out=tokens/b']);
+
+    expect(fetchTokens).toHaveBeenCalledTimes(1);
+    expect(fetchTokens).toHaveBeenCalledWith({ fileKey: 'file-b' });
+  });
+
   it('should use injected writers and report warnings', async () => {
     const written: Record<string, string> = {};
 
@@ -131,14 +152,33 @@ describe('runTokensCli', () => {
 
       return collection;
     });
-    await run(['sync', '--repository-root', root, '--publish-notes-path', 'notes.txt'], {
-      writeFile: async (file: string, contents: string) => {
-        written[file] = contents;
+    await run(
+      [
+        'sync',
+        '--repository-root',
+        root,
+        '--file-key=file-a',
+        '--brand=Spirit',
+        '--out=tokens/spirit',
+        '--publish-notes-path',
+        'notes.txt',
+      ],
+      {
+        writeFile: async (file: string, contents: string) => {
+          written[file] = contents;
+        },
       },
-    });
+    );
 
     expect(written['notes.txt']).toBe('');
     expect(messages).toContain('warning: Skipping unused paint style');
+  });
+
+  it('should reject shared metadata files when synchronizing multiple targets', async () => {
+    await expect(run(['sync', '--repository-root', root, '--body-path', 'body.md'])).rejects.toThrow(
+      '--publish-notes-path and --body-path require selecting one target with --file-key, --brand and --out.',
+    );
+    expect(fetchTokens).not.toHaveBeenCalled();
   });
 
   it('should report an empty source list', async () => {
@@ -170,10 +210,10 @@ describe('runTokensCli', () => {
   it.each([
     [['sync'], '--repository-root is required.'],
     [['sync', '--repository-root'], '--repository-root requires a value.'],
-    [['sync', '--repository-root', '.', '--brand', 'Spirit'], '--brand and --out must be used together.'],
+    [['sync', '--repository-root', '.', '--brand', 'Spirit'], '--file-key, --brand and --out must be used together.'],
     [
-      ['sync', '--repository-root', '.', '--brand', 'Nope', '--out', 'x'],
-      'Unable to find a token source for brand=Nope out=x.',
+      ['sync', '--repository-root', '.', '--file-key', 'missing', '--brand', 'Nope', '--out', 'x'],
+      'Unable to find a token target for fileKey=missing brand=Nope out=x.',
     ],
   ])('should reject %j', async (argv, message) => {
     const resolved = argv.map((argument) => (argument === '.' ? root : argument));

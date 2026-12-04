@@ -1,9 +1,9 @@
-import { hasDisjointOutputPaths, parseTokenSources } from '../tokens';
+import { hasDisjointOutputPaths, parseTokenTargets } from '../tokens';
 
 const CONFIG_PATH = 'spirit.config.json';
 
-describe('parseTokenSources', () => {
-  const load = async (tokens: unknown) => parseTokenSources({ tokens }, CONFIG_PATH);
+describe('parseTokenTargets', () => {
+  const load = async (tokens: unknown) => parseTokenTargets({ tokens }, CONFIG_PATH);
 
   it('should return an empty list without tokens or targets', async () => {
     await expect(load(undefined)).resolves.toEqual([]);
@@ -11,7 +11,7 @@ describe('parseTokenSources', () => {
   });
 
   it('should reject a config that is not an object', () => {
-    expect(() => parseTokenSources([], CONFIG_PATH)).toThrow('must contain a JSON object');
+    expect(() => parseTokenTargets([], CONFIG_PATH)).toThrow('must contain a JSON object');
   });
 
   it('should read targets with all optional fields', async () => {
@@ -71,6 +71,26 @@ describe('parseTokenSources', () => {
         ],
       },
       'duplicates an earlier target',
+    ],
+    [
+      'an output directory is duplicated',
+      {
+        targets: [
+          { fileKey: 'a', brand: 'A', out: 'tokens' },
+          { fileKey: 'b', brand: 'B', out: 'tokens' },
+        ],
+      },
+      'out" duplicates an earlier output directory',
+    ],
+    [
+      'output directories overlap',
+      {
+        targets: [
+          { fileKey: 'a', brand: 'A', out: 'tokens' },
+          { fileKey: 'b', brand: 'B', out: 'tokens/nested' },
+        ],
+      },
+      'out" directories must not overlap',
     ],
   ])('should reject a config when %s', async (_name, tokens, message) => {
     await expect(load(tokens)).rejects.toThrow(message);

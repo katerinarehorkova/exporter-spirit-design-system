@@ -19,7 +19,7 @@ export const hasDisjointOutputPaths = (targets: Array<{ out: string }>): boolean
  * One Figma tokens file and where its generated files go in the repository that holds the config. Fields only the
  * tokens exporter applies, such as `fontReplacements`, are not read here.
  */
-export type TokenSource = {
+export type TokenTarget = {
   /** Figma file key of the tokens file; a library publish of this file triggers the sync. */
   fileKey: string;
   brand: string;
@@ -38,8 +38,8 @@ const SAFE_OUTPUT_PATH_PATTERN = /^[\p{L}\p{N} ._/-]+$/u;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const readString = (source: Record<string, unknown>, field: string, label: string, configPath: string): string => {
-  const value = source[field];
+const readString = (target: Record<string, unknown>, field: string, label: string, configPath: string): string => {
+  const value = target[field];
 
   if (typeof value !== 'string' || value.trim() === '') {
     throw new ConfigError(`Spirit config at ${configPath}: "${label}.${field}" must be a non-empty string.`);
@@ -62,12 +62,12 @@ const assertRelativeOutputPath = (out: string, label: string, configPath: string
   }
 };
 
-const readTemplate = (source: Record<string, unknown>, field: string, label: string, configPath: string) => {
-  if (source[field] === undefined) {
+const readTemplate = (target: Record<string, unknown>, field: string, label: string, configPath: string) => {
+  if (target[field] === undefined) {
     return undefined;
   }
 
-  const template = readString(source, field, label, configPath);
+  const template = readString(target, field, label, configPath);
   const unknownPlaceholder = [...template.matchAll(/\{([^{}]+)\}/g)]
     .map((match) => match[1])
     .find((placeholder) => !(TOKEN_GIT_TEMPLATE_PLACEHOLDERS as readonly string[]).includes(placeholder));
@@ -81,7 +81,7 @@ const readTemplate = (source: Record<string, unknown>, field: string, label: str
   return template;
 };
 
-const parseTokenSource = (value: unknown, index: number, configPath: string): TokenSource => {
+const parseTokenTarget = (value: unknown, index: number, configPath: string): TokenTarget => {
   const label = `tokens.targets[${index}]`;
 
   if (!isRecord(value)) {
@@ -106,17 +106,17 @@ const parseTokenSource = (value: unknown, index: number, configPath: string): To
 
   assertRelativeOutputPath(out, label, configPath);
 
-  const source: TokenSource = { fileKey, brand, out };
+  const target: TokenTarget = { fileKey, brand, out };
 
   GIT_TEMPLATE_FIELDS.forEach((field) => {
     const template = readTemplate(value, field, label, configPath);
 
     if (template !== undefined) {
-      source[field] = template;
+      target[field] = template;
     }
   });
 
-  return source;
+  return target;
 };
 
 /**
@@ -126,7 +126,7 @@ const parseTokenSource = (value: unknown, index: number, configPath: string): To
  * @param config - Parsed Spirit config.
  * @param configPath - Path of the config file, used in error messages.
  */
-export const parseTokenSources = (config: unknown, configPath: string): TokenSource[] => {
+export const parseTokenTargets = (config: unknown, configPath: string): TokenTarget[] => {
   if (!isRecord(config)) {
     throw new ConfigError(`Spirit config at ${configPath} must contain a JSON object.`);
   }
@@ -151,20 +151,32 @@ export const parseTokenSources = (config: unknown, configPath: string): TokenSou
     throw new ConfigError(`Spirit config at ${configPath}: "tokens.targets" must be an array.`);
   }
 
-  const parsed = targets.map((target, index) => parseTokenSource(target, index, configPath));
-  const seen = new Set<string>();
+  const parsed = targets.map((target, index) => parseTokenTarget(target, index, configPath));
+  const seenTargets = new Set<string>();
+  const seenOutputs = new Set<string>();
 
   parsed.forEach(({ fileKey, brand, out }, index) => {
     const identity = `${fileKey}\u0000${brand}\u0000${out}`;
 
-    if (seen.has(identity)) {
+    if (seenTargets.has(identity)) {
       throw new ConfigError(
         `Spirit config at ${configPath}: "tokens.targets[${index}]" duplicates an earlier target with the same fileKey, brand and out.`,
       );
     }
 
-    seen.add(identity);
+    if (seenOutputs.has(out)) {
+      throw new ConfigError(
+        `Spirit config at ${configPath}: "tokens.targets[${index}].out" duplicates an earlier output directory.`,
+      );
+    }
+
+    seenTargets.add(identity);
+    seenOutputs.add(out);
   });
+
+  if (!hasDisjointOutputPaths(parsed)) {
+    throw new ConfigError(`Spirit config at ${configPath}: "tokens.targets[].out" directories must not overlap.`);
+  }
 
   return parsed;
 };

@@ -3,9 +3,4 @@ export { ConfigError } from './errors';
 export { loadSpiritConfig, type LoadedSpiritConfig, type LoadSpiritConfigOptions } from './load';
 export { parseSpiritConfigSource } from './parse';
 export { expectedRepositoryConfigPath, expectedRepositoryConfigPaths } from './paths';
-export {
-  hasDisjointOutputPaths,
-  parseTokenSources,
-  TOKEN_GIT_TEMPLATE_PLACEHOLDERS,
-  type TokenSource,
-} from './tokens';
+export { hasDisjointOutputPaths, parseTokenTargets, TOKEN_GIT_TEMPLATE_PLACEHOLDERS, type TokenTarget } from './tokens';
