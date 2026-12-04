@@ -21,7 +21,7 @@ describe('parseTokenSources', () => {
       out: 'src/tokens',
       branch: 'chore/tokens-{slug}',
       commitMessage: 'chore(tokens): sync {brand} tokens',
-      pullRequestTitle: 'Chore(tokens): Sync {brand} tokens',
+      pullRequestTitle: 'chore(tokens): sync {brand} tokens',
     };
 
     await expect(load({ targets: [source] })).resolves.toEqual([source]);
