@@ -33,6 +33,7 @@ export default [
       'apps/docsite',
       'examples/*',
       'exporters/assets',
+      'exporters/github',
       'exporters/shared',
       'exporters/js',
       'exporters/scss',
