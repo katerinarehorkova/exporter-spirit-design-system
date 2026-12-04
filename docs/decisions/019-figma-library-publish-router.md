@@ -18,7 +18,7 @@ each tokens file needs a webhook of its own. A new product must not need a chang
 - Every file webhook goes to one Make scenario. It forwards the file key and the publish description as one
   `figma-library-publish` dispatch and does no routing.
 - One router workflow, `figma-library-publish.yaml`, discovers once. It lists the GitHub App repositories, reads each
-  root `spirit.config.json` once, and keeps the `assets` entries and the `tokens.sources` entries whose file key matches.
+  root `spirit.config.json` once, and keeps the `assets` entries and the `tokens.targets` entries whose file key matches.
   It outputs an assets matrix and a tokens matrix.
 - `figma-assets-sync.yaml` and `figma-tokens-sync.yaml` are reusable workflows called by the router. Each one builds its
   own standalone CLI, syncs inside a sparse checkout, and delivers its own updating pull request. A failure in one does
@@ -29,7 +29,7 @@ each tokens file needs a webhook of its own. A new product must not need a chang
 - A manually triggered `figma-webhooks.yaml` collects every configured file key and creates the missing library publish
   webhooks. It defaults to a dry run and never deletes or changes a webhook it did not create.
 - The router can be run by hand with an optional file key to get a product's first pull request or to re-run a sync.
-- A product opts in with a `tokens.sources` entry in its `spirit.config.json`. The output directory of a source is
+- A product opts in with a `tokens.targets` entry in its `spirit.config.json`. The output directory of a source is
   mirrored, so it must contain only generated files.
 
 ## Connections
@@ -98,7 +98,7 @@ sequenceDiagram
 
 - Publishing any configured tokens file opens or updates one pull request per source in the product repository.
 - Publishing the assets file opens the same assets pull requests as before.
-- Adding a product needs Figma file access, the GitHub App installation, a `tokens.sources` entry, and one manual run of
+- Adding a product needs Figma file access, the GitHub App installation, a `tokens.targets` entry, and one manual run of
   the webhooks workflow.
 - A publish from a file that no repository configures syncs nothing.
 - Each pull request lists the changed token files and the Figma publish notes.
