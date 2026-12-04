@@ -14,6 +14,8 @@ const config = {
   ],
   moduleNameMapper: {
     '^@alma-oss/spirit-exporter-shared/config$': '<rootDir>/../shared/src/config/index.ts',
+    '^@alma-oss/spirit-exporter-github$': '<rootDir>/../github/src/index.ts',
+    '^octokit$': '<rootDir>/../github/src/__fixtures__/octokit.ts',
   },
 };
 

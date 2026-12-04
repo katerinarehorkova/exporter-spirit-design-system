@@ -46,7 +46,50 @@ export const parseFontReplacements = (value: unknown, configPath: string, label:
   return value;
 };
 
-const readTargetFontReplacements = (
+/**
+ * Reads the raw `tokens.targets` entries of a parsed Spirit config. A missing `tokens` or `targets` key yields an empty
+ * list.
+ *
+ * @param config - Parsed Spirit config.
+ * @param configPath - Path of the config file, used in error messages.
+ */
+export const readTokenTargets = (config: unknown, configPath: string): unknown[] => {
+  if (!isRecord(config)) {
+    throw new ConfigError(`Spirit config at ${configPath} must contain a JSON object.`);
+  }
+
+  const { tokens } = config;
+
+  if (tokens === undefined) {
+    return [];
+  }
+
+  if (!isRecord(tokens)) {
+    throw new ConfigError(`Spirit config at ${configPath}: "tokens" must be an object.`);
+  }
+
+  const { targets } = tokens;
+
+  if (targets === undefined) {
+    return [];
+  }
+
+  if (!Array.isArray(targets)) {
+    throw new ConfigError(`Spirit config at ${configPath}: "tokens.targets" must be an array.`);
+  }
+
+  return targets;
+};
+
+/**
+ * Reads and validates the ordered `font.replacements` of one `tokens.targets` entry. Replacements belong to their
+ * target and are never shared between targets.
+ *
+ * @param target - The raw target.
+ * @param index - Index of the target, used in error messages.
+ * @param configPath - Path of the config file, used in error messages.
+ */
+export const readTargetFontReplacements = (
   target: unknown,
   index: number,
   configPath: string,
@@ -83,30 +126,7 @@ const readTargetFontReplacements = (
  * @param fileKey - Optional Figma file key of the target to read.
  */
 export const readFontReplacements = (config: unknown, configPath: string, fileKey?: string): FontReplacement[] => {
-  if (!isRecord(config)) {
-    throw new ConfigError(`Spirit config at ${configPath} must contain a JSON object.`);
-  }
-
-  const { tokens } = config;
-
-  if (tokens === undefined) {
-    return [];
-  }
-
-  if (!isRecord(tokens)) {
-    throw new ConfigError(`Spirit config at ${configPath}: "tokens" must be an object.`);
-  }
-
-  const { targets } = tokens;
-
-  if (targets === undefined) {
-    return [];
-  }
-
-  if (!Array.isArray(targets)) {
-    throw new ConfigError(`Spirit config at ${configPath}: "tokens.targets" must be an array.`);
-  }
-
+  const targets = readTokenTargets(config, configPath);
   const selectedTargets =
     fileKey === undefined
       ? targets.map((target, index) => ({ target, index }))
