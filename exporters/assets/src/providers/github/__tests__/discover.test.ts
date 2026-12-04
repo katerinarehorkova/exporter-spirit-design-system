@@ -378,7 +378,7 @@ describe('discoverSyncTargets', () => {
               fileKey: 'figma-file',
               branch: 'chore/figma-icons-sync-{slug}',
               commitMessage: 'chore(icons): sync {brand} icons from Figma',
-              pullRequestTitle: 'Chore(icons): Sync {brand} icons from Figma',
+              pullRequestTitle: 'chore(icons): sync {brand} icons from Figma',
               targets: [
                 {
                   brand: 'Práce',
@@ -409,7 +409,7 @@ describe('discoverSyncTargets', () => {
         ref: TEST_REF,
         repo: 'platform-frontends',
         slug: 'platform-frontends-libs-design-icons-prace-cz-svg',
-        title: 'Chore(icons): Sync Práce icons from Figma',
+        title: 'chore(icons): sync Práce icons from Figma',
       },
       {
         base: 'main',
@@ -422,7 +422,7 @@ describe('discoverSyncTargets', () => {
         ref: TEST_REF,
         repo: 'platform-frontends',
         slug: 'platform-frontends-libs-design-icons-jobs-cz-svg',
-        title: 'Chore(icons): Sync Jobs icons from Figma',
+        title: 'chore(icons): sync Jobs icons from Figma',
       },
     ]);
   });
@@ -668,6 +668,7 @@ describe('discoverPublishTargets', () => {
 
     expect(tokensOnly.assets).toEqual([]);
     expect(tokensOnly.tokens.map(({ brand }) => brand)).toEqual(['Spirit']);
+    expect(tokensOnly.tokens.map(({ fileKey }) => fileKey)).toEqual(['tokens-file']);
     expect(assetsOnly.assets).toHaveLength(1);
     expect(assetsOnly.tokens).toEqual([]);
   });

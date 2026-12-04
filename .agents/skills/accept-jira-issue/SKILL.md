@@ -33,18 +33,20 @@ Process issues one at a time. With several keys (`DS-2831 DS-2774`), finish Step
 - Parse every argument matching `[A-Z]+-\d+` (bare keys or `https://almacareer.atlassian.net/browse/<KEY>` URLs).
 - Check Jira access by getting the first issue with the Atlassian MCP (`getJiraIssue`).
   - If the call fails with an authentication error, tell the user to sign in to the Atlassian MCP again.
-- Check GitHub access: a GitHub MCP, or `gh auth status`. If one of them fails (401, 404), switch to the other — see recipes.
+- Check GitHub access. Prefer `gh` (`gh auth status`); a GitHub MCP is the fallback. If one of them fails (401, 404), switch to the other — see recipes.
 
 ### Step 1: Read the Ticket and Set Expectations
 
 Get the issue with all fields (`getJiraIssue`, `view: "evidence"`) and its comments with `listJiraIssueComments`. Then:
 
 1. Extract the bullets under the `Acceptance criteria` heading.
-   - No acceptance criteria → stop and ask the user what to verify against.
+   - No acceptance criteria on a **Bug** → do not stop. The criterion is "the bug no longer reproduces". Derive criteria from the reproduction steps and the Expected / Actual lines, say in the report that they are derived, and verify by reproducing the bug (see Step 4). Typical split: one criterion per input method (e.g. wheel, touch) plus a no-regression check.
+   - No acceptance criteria on a non-Bug, or on a Bug with neither reproduction steps nor an Expected line → stop and ask the user what to verify against.
 2. Number them `AC1`, `AC2`, … Split compound criteria into sub-criteria (`AC2a`, `AC2b`). Split `X OR Y` criteria into branches.
 3. For each (sub-)criterion write the **expected observation** — what you will see on the deployment if it is met. Example: "AC2 — a Box with `topStart: '0'` renders `border-start-start-radius: 0px` while other corners keep the uniform radius."
 4. Note status, labels, and components. Labels `spirit-web` / `spirit-web-react` mean both packages must be checked.
 5. Collect any deployment URLs already in the description or comments (e.g. "released on beta.jobs.cz").
+6. Check comments for blockers ("waiting on PR #<number>") and look up their current state. Report a blocker that has since merged as resolved, not as open. A status of Done before acceptance is normal here — the `Accept` transition can still be available; list the transitions instead of assuming it will be rejected.
 
 ### Step 2: Find the Implementation
 
@@ -55,11 +57,13 @@ For `alma-oss/spirit-design-system`, try in order and stop at the first hit:
 3. Branch name matching `*/<KEY>-*`
 4. Commits on `main` whose message contains `#<KEY>`
 
-For other repos (e.g. `almacareer/platform-frontends`), use `gh` first — the GitHub MCP may return 404 for them.
+For repositories other than this one, use `gh` first — the GitHub MCP may return 404 for repositories it has no access to. When the repository is unknown, search the owner: `gh search prs "<KEY>" --owner <owner>`.
+
+For tickets that install or copy something into another repository (e.g. a skill into a consumer project) there is no deployment. Verify by fetching the files at the PR head SHA and comparing them against the upstream source (normalise whitespace before diffing, since formatters change tabs and wrapping), and say in Flags that no preview exists.
 
 Then:
 
-- Several matches → pick the PR whose body has `Issue reference` pointing to this ticket; say which one you picked and why.
+- Several matches → pick the PR whose body has `Issue reference` pointing to this ticket and whose base is the branch the work lands on (a PR based on a feature branch is a related PR, not the implementation); say which one you picked, which you discarded, and why.
 - Record PR number, state (open / merged / closed), head commit SHA, and changed files.
 - Read the review threads, resolved ones included, and the review bodies (see recipes). For each criterion, note any thread where the reviewer and the author agreed on a different outcome than it states, with its link. If the issue already states the agreed outcome, it is an ordinary criterion.
 - **Closed and unmerged** → red flag. The work may have landed elsewhere; search commits for `#<KEY>` and report what you find.
@@ -75,7 +79,8 @@ Then:
 | Storybook | `https://deploy-preview-<PR>--spirit-design-system-storybook.netlify.app` |
 | Docsite   | `https://deploy-preview-<PR>--spirit-design-system-docsite.netlify.app`   |
 
-- **Freshness check:** the "Latest commit" in the bot comment must equal the PR head SHA. If it doesn't, the preview is stale — report it and mark every browser-based criterion Not verifiable until it rebuilds.
+- **Freshness check:** compare the bot comment's "Latest commit" with the recorded PR head SHA. A missing or mismatched value leaves freshness unconfirmed; perform the deployment check below before marking browser-based criteria Not verifiable.
+- **Stale or "canceled" bot comment is not proof the preview is stale.** Confirm the deployed revision through deployment metadata tied to the recorded PR head SHA, or compare the served CSS/JS with the expected assets for that head. A difference from production alone does not establish freshness, because an earlier build of the same PR may contain it while missing later commits. Report which evidence confirmed the head revision. If neither check establishes freshness, mark browser-based criteria Not verifiable and offer to re-trigger the build or run the recorded head locally; a 200 response alone is not verification.
 - **Missing preview:** Netlify skips a site when the PR doesn't touch its paths (`[context.deploy-preview] ignore` in each `apps/*/netlify.toml`). Warn when a criterion needs a site that has no preview.
 - Page URLs (component directory name **lowercased**, trailing slash required):
   - web: `<demo>/packages/web/src/scss/components/<name>/`
@@ -97,6 +102,11 @@ node .agents/skills/accept-jira-issue/scripts/verify.mjs \
 For each criterion:
 
 - Compare the observation to the expected observation from Step 1. For a criterion changed in review (Step 2), first write the expected observation from the agreed outcome, then compare it to that instead.
+- **Before marking a UI element Not met because it is missing, rule out automation.** Cookie banners and similar widgets hide themselves from headless or webdriver browsers, so a missing banner in an automated browser is not evidence. Ask the user to check in their own browser (or compare against it) before concluding, and report how it was observed. When the user says it works for them, re-test the environment instead of defending the first result.
+- **Bugs: reproduce first, then verify the fix.** Run the reproduction steps on the baseline (production demo / `main`) and confirm the bug appears; a fix cannot be accepted if the bug never reproduced on the baseline. Then run the identical steps on the PR preview. Record both observations side by side, e.g. "main: `scrollTop` 0 after wheel 200; PR: 200". Use the same browser, viewport, and input method for both. For scroll/input bugs use real input events (mouse wheel, CDP touch gesture) rather than setting `scrollTop` in script — see recipes.
+- **Always open the deployment when a deploy URL exists — also for review, process, and docs tickets.** "The criteria are about process" is not a reason to skip the browser. Turn the PR's claimed fixes into observable checks and verify them on the preview. Reading only PR threads would leave every "Fixed" as the implementer's claim, not evidence.
+- **Review tickets ("all findings addressed or tracked"):** list every review thread with its resolution. For each thread left as-is, look for tracking at the PR head (a Jira link, a follow-up issue, or a `TODO` comment in the code that links to an issue — fetch the file with `gh api repos/<owner>/<repo>/contents/<path>?ref=<head-sha>` and grep). A linked `TODO` means the team knows about the problem and it is tracked in the issue system, so leaving it as a follow-up is fine. A bare `TODO` without a link is not tracking. A left-as-is thread with no tracking is Partially met; name it in the report.
+- **Guardrail criteria:** agent rules, skills, and docs (e.g. `AGENTS.md`, `.agents/skills/*`) count as guardrails here. Still list in "Not verified" that they are not enforced by lint or CI, so the reader knows.
 - Check every breakpoint and both packages (web, web-react) when the criterion or the ticket labels call for it.
 - For an `X OR Y` criterion, record which branch was implemented and verify that branch fully; do not mark the other branch as missing.
 - Capture screenshots only for the 1–2 most visual criteria, into a temporary `<KEY>-acceptance/` folder **outside the repository**.
@@ -142,7 +152,7 @@ Report to the user in two parts, separated by a `─` divider line.
 **Details** — under a `Details` heading, in this order:
 
 1. Counts (met, partial, not met, not verifiable, changed in review).
-2. Flags: issue status vs PR state mismatch, stale or missing preview, PR picked from several candidates, criteria changed in review.
+2. Flags: issue status vs PR state mismatch, stale or missing preview, PR picked from several candidates, criteria changed in review. Re-read the head SHA's check runs and mergeability right before the verdict, not from an earlier snapshot. A merge conflict (`mergeable_state: dirty` in REST/MCP, or `mergeable: CONFLICTING` in `gh pr view --json mergeable`) or a failing required check does not change a criterion's verdict, but it must appear in the top block's caveat sentence, not only here — e.g. "PR has merge conflicts and a failing 'Blocked Merge by Fixup' check". Pending CI is reported as pending with an offer to re-check, not counted as Not verifiable.
 3. Criteria table: AC, expected observation, where checked, evidence, verdict.
 4. Deployment links.
 5. Docs/Storybook note.
@@ -153,7 +163,8 @@ Report to the user in two parts, separated by a `─` divider line.
 ### Step 7: Write Back to Jira (After Approval)
 
 1. Draft the comment from [`references/jira-comment-template.md`](references/jira-comment-template.md) — the pass template for ACCEPT / CLARIFY, the decline template for DECLINE.
-2. Show the exact comment text, the screenshots to attach, the transition to apply, and — for ACCEPT on a Spirit issue with a PR — the PR label to add. Ask the user to choose: **post comment + transition** (+ label for ACCEPT), **post comment only**, or **skip**. CLARIFY offers only **post comment only** or **skip**.
+2. **Always show the exact comment text and wait, even when the user already said "post and accept"** — a combined command approves the action, not text the user has not seen. A reply that only corrects part of the draft ("correct channel is X") does not answer "OK to post?": apply the fix, show the final text and ask again. Show the exact comment text, the screenshots to attach, the transition to apply, and — for ACCEPT on a Spirit issue with a PR — the PR label to add. Ask the user to choose: **post comment + transition** (+ label for ACCEPT), **post comment only**, or **skip**. CLARIFY offers only **post comment only** or **skip**.
+   - If the user accepts against the verdict (e.g. CLARIFY overridden), write "ACCEPTED by reviewer decision" and list what was not verified; never write "criteria met".
 3. Attach screenshots first with `uploadAttachmentToJiraIssue` (not a primary tool — `discover` it and run it via `executeWrite`): call it with `filePath` to get an `uploadCommand`, run that command from your shell to obtain a `fileId`, then call it again with the `fileId` to attach the file. If an upload fails, drop the "Screenshots attached" line from the draft, show the revised comment, and get approval again before posting.
 4. Post the comment with `addOrEditJiraIssueComment` and `contentFormat: "html"` (Jira Cloud stores ADF; see the template). Then **re-fetch the comments** with `listJiraIssueComments` (`responseContentFormat: "html"`) and read the stored body — the write response is not a reliable check. If the formatting is garbled, tell the user and correct it in place by calling `addOrEditJiraIssueComment` with the `commentId` and the full corrected body.
 5. Transition: list the issue's transitions with `listJiraIssueTransitions` (not a primary tool — run it via `executeRead`), pick the one **named** `Accept` (ACCEPT) or `Deny` (DECLINE) — never by a hard-coded id — apply it with `transitionJiraIssue`, then re-fetch the status and report it.
