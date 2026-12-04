@@ -6,7 +6,7 @@ export const TOKEN_GIT_TEMPLATE_PLACEHOLDERS = ['brand', 'out', 'owner', 'repo',
 export const DEFAULT_TOKEN_GIT_TEMPLATES = {
   branch: 'chore/figma-tokens-sync-{slug}',
   commitMessage: 'chore(tokens): sync {brand} tokens from Figma',
-  pullRequestTitle: 'Chore(tokens): Sync {brand} tokens from Figma',
+  pullRequestTitle: 'chore(tokens): sync {brand} tokens from Figma',
 } as const;
 
 /**
