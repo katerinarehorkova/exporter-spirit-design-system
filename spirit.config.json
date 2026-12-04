@@ -8,5 +8,8 @@
         "assets": ["icons"]
       }
     ]
+  },
+  "tokens": {
+    "fontReplacements": [{ "search": "'Roboto Mono', sans-serif", "replace": "'Roboto Mono', monospace" }]
   }
 }

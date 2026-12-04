@@ -141,8 +141,9 @@ What the REST API can export is narrower than what the scopes allow:
 
 #### Running Locally
 
-The `export:figma` script runs the adapter from Node.js and writes the generated files to `.build-figma/`, the way the
-Supernova run fills `.build/`. Font replacements are not applied yet.
+The `export:figma` script runs the adapter from Node.js and writes the generated files to `.build-figma/`. Font replacements are read from
+`tokens.fontReplacements` in the root Spirit config when present; without that key the plain font names from the Figma
+file are kept.
 
 The `fileKey` is the part of the Figma file URL after `/design/`. The token is read from `FIGMA_ACCESS_TOKEN`, either
 set in the shell or in an `exporters/tokens/.env` file (`FIGMA_ACCESS_TOKEN=...`, ignored by Git).
@@ -194,14 +195,32 @@ The configuration for these invariant aliases is defined in the `src/config/inva
 
 These exceptions are carefully managed to prevent errors and provide a reliable token structure.
 
-### Font Family Replacement (Supernova)
+### Font Family Replacement
 
-The `fontFamily` in Typography can be replaced using Supernova pipeline fields defined in `config.json` and their corresponding types in `config.ts`.
-This allows replacement for up to **5** font families.
+Typography `fontFamily` values can be rewritten with ordered search-and-replace pairs. `search` is a regular expression.
+Pairs with an empty `search` or `replace` are skipped, so without configured replacements the exported names stay as
+they are in the source.
 
-#### Replacement Logic
+#### Supernova (Pulsar)
 
-- `searchFont1` is replaced by `replaceFont1`. If `replaceFont1` is empty, the default value from Figma is used.
+The Supernova entry still reads up to **5** pairs from the pipeline fields in `config.json` / `config.ts`:
+`searchFont1` is replaced by `replaceFont1`, and so on through `searchFont5` / `replaceFont5`.
+
+#### Figma (Spirit Config)
+
+The Figma entry (`export:figma`) reads any number of pairs from `tokens.fontReplacements` in the
+root Spirit config (`spirit.config.ts`, `spirit.config.json`, `.spiritrc.json`,
+and the other supported siblings). Pairs apply in array order.
+
+```json
+{
+  "tokens": {
+    "fontReplacements": [{ "search": "'Roboto Mono', sans-serif", "replace": "'Roboto Mono', monospace" }]
+  }
+}
+```
+
+This repository's root `spirit.config.json` uses that pair so Figma exports keep a monospace fallback for Roboto Mono.
 
 #### Examples
 
@@ -228,25 +247,5 @@ This allows replacement for up to **5** font families.
 - Multiword font names **must** be wrapped in **single quotes** to ensure proper parsing and handling of spaces.
 - **Double quotes** will be removed.
 
-### TODO: Font Family Replacement (Figma Adapter)
-
-**TODO ([DS-2877][ds-2877]):** this is not implemented yet, so a Figma run keeps the plain font names from the file.
-
-The Figma adapter has no pipeline fields, so the replacements are planned to come from the Spirit config file instead.
-The proposed shape is a `tokens` section with any number of pairs, applied in order, where `search` is a regular
-expression. The final file name, lookup and shape are decided in [DS-2877][ds-2877]:
-
-```json
-{
-  "tokens": {
-    "fontReplacements": [
-      { "search": "Inter", "replace": "General Sans" },
-      { "search": "'Roboto Mono', sans-serif", "replace": "'Roboto Mono', monospace" }
-    ]
-  }
-}
-```
-
 [alma-career]: https://github.com/lmc-eu
-[ds-2877]: https://almacareer.atlassian.net/browse/DS-2877
 [supernova-studio]: https://github.com/Supernova-Studio

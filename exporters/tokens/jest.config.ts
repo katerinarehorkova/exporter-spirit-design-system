@@ -12,6 +12,9 @@ const config = {
     '\\.test\\.ts$',
     'bin',
   ],
+  moduleNameMapper: {
+    '^@alma-oss/spirit-exporter-config$': '<rootDir>/../config/src/index.ts',
+  },
 };
 
 export default config;
