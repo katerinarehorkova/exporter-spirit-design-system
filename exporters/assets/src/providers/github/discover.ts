@@ -43,10 +43,10 @@ const discoverAssetsSection = (inspection: RepositoryInspection, fileKey?: strin
 
 const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: string): DiscoverTarget[] => {
   const { config, configFile, label, log, redact } = inspection;
-  let sources;
+  let targets;
 
   try {
-    sources = parseTokenTargets(config, configFile.path);
+    targets = parseTokenTargets(config, configFile.path);
   } catch (error) {
     /* istanbul ignore if -- Parsing converts all validation failures to ConfigError. */
     if (!(error instanceof ConfigError)) {
@@ -58,10 +58,10 @@ const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: strin
     return [];
   }
 
-  const matching = sources.filter((source) => !fileKey || source.fileKey === fileKey);
+  const matching = targets.filter((target) => !fileKey || target.fileKey === fileKey);
 
-  if (sources.length > 0 && matching.length === 0) {
-    log(`Skipping ${label}: no token source matches the published Figma file.`);
+  if (targets.length > 0 && matching.length === 0) {
+    log(`Skipping ${label}: no token target matches the published Figma file.`);
   }
 
   return resolveDiscoverTargets(inspection, {}, matching, DEFAULT_TOKENS_GIT_TEMPLATES);
@@ -145,15 +145,15 @@ export const discoverPublishTargets = async ({
 export const discoverFileKeys = async (options: DiscoverRepositoriesOptions): Promise<string[]> => {
   const keys = await inspectRepositories(options, ({ config, configFile }) => {
     const assets = tryParseOptInConfig(config, configFile.path);
-    let sources: Array<{ fileKey: string }> = [];
+    let targets: Array<{ fileKey: string }> = [];
 
     try {
-      sources = parseTokenTargets(config, configFile.path);
+      targets = parseTokenTargets(config, configFile.path);
     } catch {
       // An invalid tokens section configures no usable file key.
     }
 
-    return [...('config' in assets ? [assets.config.fileKey] : []), ...sources.map(({ fileKey }) => fileKey)];
+    return [...('config' in assets ? [assets.config.fileKey] : []), ...targets.map(({ fileKey }) => fileKey)];
   });
 
   return [...new Set(keys.flat())].sort();
