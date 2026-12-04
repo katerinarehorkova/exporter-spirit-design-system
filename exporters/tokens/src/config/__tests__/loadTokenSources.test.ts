@@ -1,31 +1,9 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
+import { parseTokenTargets } from '../loadTokenSources';
 
-import { loadTokenSources } from '../loadTokenSources';
+describe('parseTokenTargets', () => {
+  const configPath = '/repo/spirit.config.json';
 
-describe('loadTokenSources', () => {
-  let temporaryDirectory: string;
-  let configPath: string;
-
-  const load = async (tokens: unknown) => {
-    await writeFile(configPath, JSON.stringify({ tokens }));
-
-    return loadTokenSources(configPath);
-  };
-
-  beforeEach(async () => {
-    temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'spirit-tokens-sources-'));
-    configPath = path.join(temporaryDirectory, 'spirit.config.json');
-  });
-
-  afterEach(async () => {
-    await rm(temporaryDirectory, { recursive: true, force: true });
-  });
-
-  it('should return an empty list when no Spirit config is found', async () => {
-    await expect(loadTokenSources(undefined, { repositoryRoot: temporaryDirectory })).resolves.toEqual([]);
-  });
+  const load = async (tokens: unknown) => parseTokenTargets({ tokens }, configPath);
 
   it('should return an empty list without tokens or targets', async () => {
     await expect(load(undefined)).resolves.toEqual([]);
@@ -44,17 +22,6 @@ describe('loadTokenSources', () => {
     };
 
     await expect(load({ targets: [source] })).resolves.toEqual([source]);
-  });
-
-  it('should read the config from a repository root', async () => {
-    await writeFile(
-      configPath,
-      JSON.stringify({ tokens: { targets: [{ fileKey: 'key', brand: 'Spirit', out: 'tokens' }] } }),
-    );
-
-    await expect(loadTokenSources(undefined, { repositoryRoot: temporaryDirectory })).resolves.toEqual([
-      { fileKey: 'key', brand: 'Spirit', out: 'tokens' },
-    ]);
   });
 
   it.each([

@@ -1,9 +1,4 @@
-import {
-  loadSpiritConfig,
-  parseTokenSources,
-  type LoadSpiritConfigOptions,
-  type TokenSource as SharedTokenSource,
-} from '@alma-oss/spirit-exporter-config';
+import { parseTokenSources, type TokenSource as SharedTokenSource } from '@alma-oss/spirit-exporter-config';
 
 import type { FontReplacement } from '../core/types';
 import { readTargetFontReplacements, readTokenTargets } from './loadFontReplacements';
@@ -13,8 +8,6 @@ export type TokenSource = SharedTokenSource & {
   /** Ordered font family replacements of this target. */
   fontReplacements?: FontReplacement[];
 };
-
-export type LoadTokenSourcesOptions = LoadSpiritConfigOptions;
 
 /**
  * Validates `tokens.targets` of a parsed Spirit config and adds the font replacements of each target.
@@ -31,24 +24,4 @@ export const parseTokenTargets = (config: unknown, configPath: string): TokenSou
 
     return fontReplacements ? { ...source, fontReplacements } : source;
   });
-};
-
-/**
- * Reads `tokens.targets` from the root Spirit config via the shared exporter config loader.
- * Missing config or missing key yields an empty list, so a repository without token targets syncs nothing.
- *
- * @param configPath - Optional path to a Spirit config file.
- * @param options - Optional `repositoryRoot`, matching the assets exporter loader.
- */
-export const loadTokenSources = async (
-  configPath?: string,
-  options: LoadTokenSourcesOptions = {},
-): Promise<TokenSource[]> => {
-  const loaded = await loadSpiritConfig(configPath, options);
-
-  if (!loaded) {
-    return [];
-  }
-
-  return parseTokenTargets(loaded.config, loaded.filepath);
 };
