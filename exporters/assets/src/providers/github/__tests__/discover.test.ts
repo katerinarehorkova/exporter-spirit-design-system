@@ -637,7 +637,7 @@ describe('discoverPublishTargets', () => {
       readConfigFile: async () => configFile(contents),
     });
 
-  it('reads the config once and returns assets and tokens targets', async () => {
+  it('should read the config once and return assets and tokens targets', async () => {
     const readConfigFile = jest.fn(async () => configFile(combinedConfig));
     const result = await discoverPublishTargets({
       listRepositories: async function* listRepositories() {
@@ -662,7 +662,7 @@ describe('discoverPublishTargets', () => {
     ]);
   });
 
-  it('keeps only the targets of the published file', async () => {
+  it('should keep only the targets of the published file', async () => {
     const tokensOnly = await discover(combinedConfig, 'tokens-file');
     const assetsOnly = await discover(combinedConfig, 'assets-file');
 
@@ -672,7 +672,7 @@ describe('discoverPublishTargets', () => {
     expect(assetsOnly.tokens).toEqual([]);
   });
 
-  it('syncs nothing for a file key no repository configures', async () => {
+  it('should sync nothing for a file key no repository configures', async () => {
     const messages: string[] = [];
 
     await expect(discover(combinedConfig, 'unknown-file', messages)).resolves.toEqual({ assets: [], tokens: [] });
@@ -684,14 +684,14 @@ describe('discoverPublishTargets', () => {
     );
   });
 
-  it('skips a config without assets or tokens', async () => {
+  it('should skip a config without assets or tokens', async () => {
     const messages: string[] = [];
 
     await expect(discover(JSON.stringify({}), undefined, messages)).resolves.toEqual({ assets: [], tokens: [] });
     expect(messages).toEqual(['Skipping alma-oss/spirit-design-system: no assets or tokens configuration.']);
   });
 
-  it('ignores an unrelated tokens section without targets', async () => {
+  it('should ignore an unrelated tokens section without targets', async () => {
     const messages: string[] = [];
     const config = JSON.stringify({ tokens: { fontReplacements: [] } });
 
@@ -699,7 +699,7 @@ describe('discoverPublishTargets', () => {
     expect(messages).toEqual([]);
   });
 
-  it('keeps assets targets when the tokens section is invalid', async () => {
+  it('should keep assets targets when the tokens section is invalid', async () => {
     const messages: string[] = [];
     const config = JSON.stringify({
       assets: { fileKey: 'assets-file', targets: [{ brand: 'Spirit', out: 'svg', assets: ['icons'] }] },
@@ -712,7 +712,7 @@ describe('discoverPublishTargets', () => {
     expect(messages.join('\n')).toContain('tokens.targets[0].brand');
   });
 
-  it('redacts an invalid tokens section', async () => {
+  it('should redact an invalid tokens section', async () => {
     const messages: string[] = [];
 
     await discoverPublishTargets({
@@ -727,7 +727,7 @@ describe('discoverPublishTargets', () => {
     expect(messages).toEqual(['Skipping repository: invalid tokens configuration.']);
   });
 
-  it('rejects a fleet larger than the target limit', async () => {
+  it('should reject a fleet larger than the target limit', async () => {
     const sources = Array.from({ length: 129 }, (_value, index) => ({
       fileKey: 'file',
       brand: `Brand ${index}`,
@@ -759,7 +759,7 @@ describe('discoverFileKeys', () => {
       })(),
     });
 
-  it('collects the unique file keys of assets and tokens sections', async () => {
+  it('should collect the unique file keys of assets and tokens sections', async () => {
     const combined = JSON.stringify({
       assets: { fileKey: 'assets-file', targets: [{ brand: 'Spirit', out: 'svg', assets: ['icons'] }] },
       tokens: {
@@ -774,7 +774,7 @@ describe('discoverFileKeys', () => {
     await expect(keys(combined, tokensOnly)).resolves.toEqual(['assets-file', 'other-file', 'tokens-file']);
   });
 
-  it('ignores invalid sections', async () => {
+  it('should ignore invalid sections', async () => {
     const invalid = JSON.stringify({ assets: { fileKey: '' }, tokens: { targets: 'x' } });
 
     await expect(keys(invalid, JSON.stringify({}))).resolves.toEqual([]);

@@ -106,8 +106,8 @@ The sync aborts before changing a target when it cannot discover or download the
 
 A Figma library publish starts the router workflow `figma-library-publish.yaml`, which discovers the opted-in
 repositories once and calls this exporter's reusable workflow `figma-assets-sync.yaml` for the assets and the tokens
-exporter's `figma-tokens-sync.yaml` for product tokens. See [ADR 019][adr-019] for the connections and the step-by-step
-workflow. The router can also be started manually, optionally with a Figma file key. Credentials live in the `figma`
+exporter's `figma-tokens-sync.yaml` for product tokens. See [ADR 019][adr-019] for the decision and the
+[tokens exporter README][tokens-readme] for the connections and the step-by-step workflow. The router can also be started manually, optionally with a Figma file key. Credentials live in the `figma`
 GitHub Actions environment.
 
 The router authenticates as the GitHub App and probes the supported root config filenames in each repository the App
@@ -204,3 +204,4 @@ yarn workspace @alma-oss/spirit-assets-exporter test
 
 [web-react-figma-config]: https://github.com/alma-oss/spirit-design-system/blob/main/packages/web-react/figma.config.json
 [adr-019]: ../../docs/decisions/019-figma-library-publish-router.md
+[tokens-readme]: ../tokens/README.md#connections-and-workflow

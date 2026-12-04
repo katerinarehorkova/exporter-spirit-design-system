@@ -23,7 +23,7 @@ describe('resolveGitTemplates', () => {
     });
   });
 
-  it('applies section-level templates before target overrides', () => {
+  it('should apply section-level templates before target overrides', () => {
     expect(
       resolveGitTemplates(
         {
