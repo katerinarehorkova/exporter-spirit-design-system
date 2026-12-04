@@ -2,8 +2,8 @@
  * Reads a Figma Config file with the Figma adapter and writes the generated files to `.build-figma/`. Not a part of the
  * exporter bundle.
  *
- * Font family replacements come from `tokens.fontReplacements` in the root Spirit config (`spirit.config.ts` and
- * siblings).
+ * Font family replacements come from the matching `tokens.targets` entry in the root Spirit config
+ * (`spirit.config.ts` and siblings).
  *
  * Usage (the token needs `file_content:read`, `file_variables:read` and `library_content:read`, and is read from the
  * shell or from `exporters/tokens/.env`):
@@ -36,7 +36,7 @@ const main = async (): Promise<void> => {
   const collection = await new FigmaAdapter({ token, onWarning: (message) => warnings.push(message) }).fetchTokens({
     source: { fileKey, brandId },
   });
-  const fontReplacements = await loadFontReplacements(undefined, { repositoryRoot: REPOSITORY_ROOT });
+  const fontReplacements = await loadFontReplacements(undefined, { repositoryRoot: REPOSITORY_ROOT, fileKey });
   const files = generateOutputFilesByThemes(collection, { fontReplacements });
 
   rmSync(OUTPUT_DIRECTORY, { recursive: true, force: true });

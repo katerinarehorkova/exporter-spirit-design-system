@@ -4,6 +4,13 @@ import path from 'node:path';
 
 import { loadFontReplacements } from '../loadFontReplacements';
 
+const targetWithReplacements = (fontReplacements: unknown, fileKey = 'file-a') => ({
+  fileKey,
+  brand: 'Spirit',
+  out: 'tokens',
+  fontReplacements,
+});
+
 describe('loadFontReplacements', () => {
   let temporaryDirectory: string;
 
@@ -27,7 +34,7 @@ describe('loadFontReplacements', () => {
     await expect(loadFontReplacements(configPath)).resolves.toEqual([]);
   });
 
-  it('should return an empty list when tokens has no fontReplacements', async () => {
+  it('should return an empty list when tokens has no targets', async () => {
     const configPath = path.join(temporaryDirectory, 'spirit.config.json');
 
     await writeFile(configPath, JSON.stringify({ tokens: {} }));
@@ -35,16 +42,73 @@ describe('loadFontReplacements', () => {
     await expect(loadFontReplacements(configPath)).resolves.toEqual([]);
   });
 
-  it('should read ordered font replacements from spirit.config.json', async () => {
+  it('should read ordered font replacements from a tokens target', async () => {
     const configPath = path.join(temporaryDirectory, 'spirit.config.json');
     const fontReplacements = [
       { search: 'Inter', replace: 'General Sans' },
       { search: "'Roboto Mono', sans-serif", replace: "'Roboto Mono', monospace" },
     ];
 
-    await writeFile(configPath, JSON.stringify({ tokens: { fontReplacements } }));
+    await writeFile(configPath, JSON.stringify({ tokens: { targets: [targetWithReplacements(fontReplacements)] } }));
 
     await expect(loadFontReplacements(configPath)).resolves.toEqual(fontReplacements);
+  });
+
+  it('should concatenate replacements from every target that defines them', async () => {
+    const configPath = path.join(temporaryDirectory, 'spirit.config.json');
+
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        tokens: {
+          targets: [
+            targetWithReplacements([{ search: 'Inter', replace: 'General Sans' }], 'file-a'),
+            { fileKey: 'file-b', brand: 'Other', out: 'other' },
+            targetWithReplacements([{ search: 'Roboto', replace: 'Mono' }], 'file-c'),
+          ],
+        },
+      }),
+    );
+
+    await expect(loadFontReplacements(configPath)).resolves.toEqual([
+      { search: 'Inter', replace: 'General Sans' },
+      { search: 'Roboto', replace: 'Mono' },
+    ]);
+  });
+
+  it('should read replacements only from the target that matches fileKey', async () => {
+    const configPath = path.join(temporaryDirectory, 'spirit.config.json');
+
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        tokens: {
+          targets: [
+            targetWithReplacements([{ search: 'Inter', replace: 'General Sans' }], 'file-a'),
+            targetWithReplacements([{ search: 'Roboto', replace: 'Mono' }], 'file-c'),
+          ],
+        },
+      }),
+    );
+
+    await expect(loadFontReplacements(configPath, { fileKey: 'file-c' })).resolves.toEqual([
+      { search: 'Roboto', replace: 'Mono' },
+    ]);
+  });
+
+  it('should return an empty list when fileKey matches no target', async () => {
+    const configPath = path.join(temporaryDirectory, 'spirit.config.json');
+
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        tokens: {
+          targets: [targetWithReplacements([{ search: 'Inter', replace: 'General Sans' }], 'file-a')],
+        },
+      }),
+    );
+
+    await expect(loadFontReplacements(configPath, { fileKey: 'missing' })).resolves.toEqual([]);
   });
 
   it('should read the Spirit config from a repository root like the assets exporter', async () => {
@@ -52,7 +116,7 @@ describe('loadFontReplacements', () => {
       path.join(temporaryDirectory, 'spirit.config.json'),
       JSON.stringify({
         tokens: {
-          fontReplacements: [{ search: 'Inter', replace: 'General Sans' }],
+          targets: [targetWithReplacements([{ search: 'Inter', replace: 'General Sans' }])],
         },
       }),
     );
@@ -69,8 +133,15 @@ describe('loadFontReplacements', () => {
       configPath,
       `export default {
   tokens: {
-    fontReplacements: [
-      { search: 'Inter', replace: 'General Sans' },
+    targets: [
+      {
+        fileKey: 'file-a',
+        brand: 'Spirit',
+        out: 'tokens',
+        fontReplacements: [
+          { search: 'Inter', replace: 'General Sans' },
+        ],
+      },
     ],
   },
 };
@@ -80,12 +151,23 @@ describe('loadFontReplacements', () => {
     await expect(loadFontReplacements(configPath)).resolves.toEqual([{ search: 'Inter', replace: 'General Sans' }]);
   });
 
-  it('should throw when tokens.fontReplacements has an invalid shape', async () => {
+  it('should throw when tokens.targets is not an array', async () => {
     const configPath = path.join(temporaryDirectory, 'spirit.config.json');
 
-    await writeFile(configPath, JSON.stringify({ tokens: { fontReplacements: [{ search: 'Inter' }] } }));
+    await writeFile(configPath, JSON.stringify({ tokens: { targets: {} } }));
 
-    await expect(loadFontReplacements(configPath)).rejects.toThrow(/tokens\.fontReplacements/);
+    await expect(loadFontReplacements(configPath)).rejects.toThrow(/tokens\.targets" must be an array/);
+  });
+
+  it('should throw when a target fontReplacements has an invalid shape', async () => {
+    const configPath = path.join(temporaryDirectory, 'spirit.config.json');
+
+    await writeFile(
+      configPath,
+      JSON.stringify({ tokens: { targets: [targetWithReplacements([{ search: 'Inter' }])] } }),
+    );
+
+    await expect(loadFontReplacements(configPath)).rejects.toThrow(/tokens\.targets\[0\]\.fontReplacements/);
   });
 
   it('should not validate the search pattern when the replacement is empty', async () => {
@@ -95,7 +177,7 @@ describe('loadFontReplacements', () => {
       { search: 'Inter', replace: 'Sans' },
     ];
 
-    await writeFile(configPath, JSON.stringify({ tokens: { fontReplacements } }));
+    await writeFile(configPath, JSON.stringify({ tokens: { targets: [targetWithReplacements(fontReplacements)] } }));
 
     await expect(loadFontReplacements(configPath)).resolves.toEqual(fontReplacements);
   });
@@ -107,15 +189,19 @@ describe('loadFontReplacements', () => {
       configPath,
       JSON.stringify({
         tokens: {
-          fontReplacements: [
-            { search: 'Inter', replace: 'Sans' },
-            { search: '(', replace: 'x' },
+          targets: [
+            targetWithReplacements([
+              { search: 'Inter', replace: 'Sans' },
+              { search: '(', replace: 'x' },
+            ]),
           ],
         },
       }),
     );
 
-    await expect(loadFontReplacements(configPath)).rejects.toThrow(/fontReplacements\[1\]\.search.*regular expression/);
+    await expect(loadFontReplacements(configPath)).rejects.toThrow(
+      /targets\[0\]\.fontReplacements\[1\]\.search.*regular expression/,
+    );
   });
 
   it('should throw when tokens is not an object', async () => {
