@@ -1,5 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["./", "./eslint.config.mjs"],
-  "exclude": ["./node_modules", "./dist/**/*"]
+  "include": ["./", "./.eslintrc.cjs"]
 }

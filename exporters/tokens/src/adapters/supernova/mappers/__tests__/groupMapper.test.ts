@@ -1,4 +1,4 @@
-import { createGroup, exampleGroups } from '../../__fixtures__/exampleGroups';
+import { exampleGroups } from '../../__fixtures__/exampleGroups';
 import { mapGroup } from '../groupMapper';
 
 describe('groupMapper', () => {
@@ -18,7 +18,7 @@ describe('groupMapper', () => {
     });
 
     it('omits parentId when the group has no parent', () => {
-      const group = createGroup('no-parent', 'Grid', []);
+      const group = { ...exampleGroups[0], parentGroupId: null };
 
       const result = mapGroup(group);
 
