@@ -34,6 +34,11 @@ export default {
 				pullRequestTitle: 'chore(tokens): sync {brand} tokens copy from Figma',
 				fontReplacements: [{ search: 'Inter', replace: 'General Sans' }],
 			},
+			{
+				fileKey: 'QhASenvFNloKPoeOXWy2xQ',
+				brand: 'Jobs',
+				out: 'test-output/jobs-tokens',
+			},
 		],
 	},
 };
