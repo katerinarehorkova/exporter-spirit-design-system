@@ -142,8 +142,8 @@ What the REST API can export is narrower than what the scopes allow:
 #### Running Locally
 
 The `export:figma` script runs the adapter from Node.js and writes the generated files to `.build-figma/`. Font replacements are read from
-`tokens.fontReplacements` in the root Spirit config when present; without that key the plain font names from the Figma
-file are kept.
+the matching `tokens.targets` entry in the root Spirit config when present; without that key the plain font names from the
+Figma file are kept.
 
 The `fileKey` is the part of the Figma file URL after `/design/`. The token is read from `FIGMA_ACCESS_TOKEN`, either
 set in the shell or in an `exporters/tokens/.env` file (`FIGMA_ACCESS_TOKEN=...`, ignored by Git).
@@ -208,19 +208,28 @@ The Supernova entry still reads up to **5** pairs from the pipeline fields in `c
 
 #### Figma (Spirit Config)
 
-The Figma entry (`export:figma`) applies the pairs in `tokens.fontReplacements` in array order, with no limit on the
-number of pairs. Use a single root Spirit config: `spirit.config.json` takes precedence over other supported files,
-including `spirit.config.ts` and `.spiritrc.json`. The exporter does not merge files.
+The Figma entry (`export:figma`) applies the pairs on the matching `tokens.targets` entry in array order, with no limit
+on the number of pairs. Each target carries its own replacements, the same way `assets.targets` lists per-brand asset
+outputs. Use a single root Spirit config: `spirit.config.json` takes precedence over other supported files, including
+`spirit.config.ts` and `.spiritrc.json`. The exporter does not merge files.
 
 ```json
 {
   "tokens": {
-    "fontReplacements": [{ "search": "'Roboto Mono', sans-serif", "replace": "'Roboto Mono', monospace" }]
+    "targets": [
+      {
+        "fileKey": "BXRF3VABXQm2TGkL0nwS4i",
+        "brand": "Spirit",
+        "out": "packages/design-tokens/src",
+        "fontReplacements": [{ "search": "'Roboto Mono', sans-serif", "replace": "'Roboto Mono', monospace" }]
+      }
+    ]
   }
 }
 ```
 
-This repository's root `spirit.config.json` uses that pair so Figma exports keep a monospace fallback for Roboto Mono.
+This repository's root `spirit.config.json` uses that pair on the Spirit target so Figma exports keep a monospace
+fallback for Roboto Mono.
 
 #### Examples
 
