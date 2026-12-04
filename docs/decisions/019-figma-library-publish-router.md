@@ -31,68 +31,8 @@ each tokens file needs a webhook of its own. A new product must not need a chang
 - The router can be run by hand with an optional file key to get a product's first pull request or to re-run a sync.
 - A product opts in with a `tokens.targets` entry in its `spirit.config.json`. The output directory of a source is
   mirrored, so it must contain only generated files.
-
-## Connections
-
-```mermaid
-flowchart LR
-    subgraph Figma
-        assetsFile[Assets file]
-        tokensFile[Product tokens files]
-    end
-    make[Make scenario]
-    subgraph spirit[Spirit repository]
-        router[figma-library-publish]
-        assetsSync[figma-assets-sync]
-        tokensSync[figma-tokens-sync]
-        webhooks[figma-webhooks]
-    end
-    subgraph products[Product repositories]
-        config[spirit.config.json]
-        assetsPr[Assets pull request]
-        tokensPr[Tokens pull request]
-    end
-
-    assetsFile -- library publish webhook --> make
-    tokensFile -- library publish webhook --> make
-    make -- repository dispatch: file_key, description --> router
-    router -- reads once via GitHub App --> config
-    router --> assetsSync
-    router --> tokensSync
-    assetsSync --> assetsPr
-    tokensSync --> tokensPr
-    webhooks -- creates missing webhooks --> tokensFile
-    webhooks -- creates missing webhooks --> assetsFile
-    webhooks -- reads file keys --> config
-```
-
-## Workflow
-
-```mermaid
-sequenceDiagram
-    actor Designer
-    participant Figma
-    participant Make
-    participant Router as figma-library-publish
-    participant Sync as assets and tokens sync
-    participant Product as Product repository
-
-    Designer->>Figma: Publish the library
-    Figma->>Make: Webhook with file key and description
-    Make->>Router: Repository dispatch
-    Router->>Product: List repositories, read root spirit.config.json once
-    Router->>Router: Keep the entries matching the file key
-    alt No repository configures the file key
-        Router-->>Make: Nothing to sync
-    else Targets found
-        Router->>Sync: Assets matrix and tokens matrix
-        Sync->>Sync: Build the standalone CLI
-        Sync->>Product: Sparse checkout of the config and the output directory
-        Sync->>Figma: Read the file, fetch the publish notes
-        Sync->>Sync: Mirror the generated files
-        Sync->>Product: Push the automation branch, open or update the pull request
-    end
-```
+- The connections between the systems and the step-by-step workflow are documented in the [tokens exporter README][tokens-readme],
+  because they change with the workflows and the decision does not.
 
 ## Consequences
 
@@ -109,3 +49,4 @@ sequenceDiagram
   [ADR 013][adr-013] applies. The webhooks workflow logs no file keys, endpoints, or passcodes.
 
 [adr-013]: 013-figma-assets-sync.md
+[tokens-readme]: ../../exporters/tokens/README.md#connections-and-workflow

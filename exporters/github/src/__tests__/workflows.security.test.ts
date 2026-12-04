@@ -53,7 +53,7 @@ const runScriptLines = (workflow: string): string[] => {
 
 describe('Figma sync workflows security policy', () => {
   describe.each(SYNC_WORKFLOWS)('$file', ({ file, artifact, workspace }) => {
-    it('is a reusable workflow without triggers of its own or a concurrency group', async () => {
+    it('should be a reusable workflow without triggers of its own or a concurrency group', async () => {
       const workflow = await readWorkflow(file);
 
       expect(workflow).toMatch(/^on:\n {2}workflow_call:/m);
@@ -64,14 +64,14 @@ describe('Figma sync workflows security policy', () => {
       expect(workflow).not.toContain('concurrency:');
     });
 
-    it('builds its own standalone CLI', async () => {
+    it('should build its own standalone CLI', async () => {
       const workflow = await readWorkflow(file);
 
       expect(workflow).toContain(`yarn workspace ${workspace} build`);
       expect(workflow).toContain(`name: ${artifact}`);
     });
 
-    it('keeps private target metadata out of public job names and artifacts', async () => {
+    it('should keep private target metadata out of public job names and artifacts', async () => {
       const workflow = await readWorkflow(file);
 
       expect(workflow).not.toMatch(/name:\s+.*matrix\./);
@@ -79,7 +79,7 @@ describe('Figma sync workflows security policy', () => {
       expect(workflow).not.toContain('Download Figma publish notes');
     });
 
-    it('checks out only the inspected config revision and output directory', async () => {
+    it('should check out only the inspected config revision and output directory', async () => {
       const workflow = await readWorkflow(file);
 
       expect(workflow).toContain(`ref: ${expression('matrix.ref')}`);
@@ -87,11 +87,12 @@ describe('Figma sync workflows security policy', () => {
       expect(workflow).toContain('sparse-checkout-cone-mode: false');
       expect(workflow).toContain(`/${expression('matrix.configFile')}`);
       expect(workflow).toContain(`/${expression('matrix.out')}/`);
-      expect(workflow).toContain(`--config="target/${expression('matrix.configFile')}"`);
+      expect(workflow).toContain(`CONFIG_FILE: ${expression('matrix.configFile')}`);
+      expect(workflow).toContain('--config="target/$CONFIG_FILE"');
       expect(workflow).toContain('persist-credentials: false');
     });
 
-    it('does not pass untrusted pull request text through GitHub output delimiters', async () => {
+    it('should not pass untrusted pull request text through GitHub output delimiters', async () => {
       const workflow = await readWorkflow(file);
 
       expect(workflow).not.toContain(['body: $', '{{'].join(''));
@@ -99,7 +100,7 @@ describe('Figma sync workflows security policy', () => {
       expect(workflow).not.toContain('peter-evans/create-pull-request');
     });
 
-    it('scopes the GitHub App token to the target repository', async () => {
+    it('should scope the GitHub App token to the target repository', async () => {
       const workflow = await readWorkflow(file);
 
       expect(workflow).toContain(`owner: ${expression('matrix.owner')}`);
@@ -108,7 +109,7 @@ describe('Figma sync workflows security policy', () => {
       expect(workflow).toContain('permission-pull-requests: write');
     });
 
-    it('runs the matrix jobs independently', async () => {
+    it('should run the matrix jobs independently', async () => {
       const workflow = await readWorkflow(file);
 
       expect(workflow).toContain('fail-fast: false');
@@ -117,7 +118,7 @@ describe('Figma sync workflows security policy', () => {
   });
 
   describe('figma-library-publish.yaml', () => {
-    it('is started only by a library publish dispatch or by hand', async () => {
+    it('should be started only by a library publish dispatch or by hand', async () => {
       const workflow = await readWorkflow('figma-library-publish.yaml');
 
       expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:/m);
@@ -125,7 +126,7 @@ describe('Figma sync workflows security policy', () => {
       expect(workflow).not.toMatch(/^ {2}(?:push|pull_request|pull_request_target):/m);
     });
 
-    it('discovers once and routes to both sync workflows without making them wait for each other', async () => {
+    it('should discover once and route to both sync workflows without making them wait for each other', async () => {
       const workflow = await readWorkflow('figma-library-publish.yaml');
 
       expect(workflow.match(/exporter discover$/gm)).toHaveLength(1);
@@ -137,16 +138,18 @@ describe('Figma sync workflows security policy', () => {
       expect(workflow).not.toMatch(/needs: \[?(?:assets|tokens)/);
     });
 
-    it('takes the file key from the dispatch payload or the manual input only through the environment', async () => {
+    it('should take the file key from the dispatch payload or the manual input only through the environment', async () => {
       const workflow = await readWorkflow('figma-library-publish.yaml');
 
       expect(workflow).toContain(
         `DISPATCH_FILE_KEY: ${expression('github.event.client_payload.file_key || inputs.file_key')}`,
       );
-      expect(workflow).toContain('concurrency:\n  group: figma-library-publish\n  cancel-in-progress: false');
+      expect(workflow).toContain(
+        'concurrency:\n  group: figma-library-publish\n  cancel-in-progress: false\n  queue: max',
+      );
     });
 
-    it('gives the jobs read-only repository access', async () => {
+    it('should give the jobs read-only repository access', async () => {
       const workflow = await readWorkflow('figma-library-publish.yaml');
 
       expect(workflow).toMatch(/^permissions:\n {2}contents: read\n/m);
@@ -155,7 +158,7 @@ describe('Figma sync workflows security policy', () => {
   });
 
   describe('figma-webhooks.yaml', () => {
-    it('is started by hand only and defaults to a dry run', async () => {
+    it('should be started by hand only and default to a dry run', async () => {
       const workflow = await readWorkflow('figma-webhooks.yaml');
 
       expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:/m);
@@ -163,7 +166,7 @@ describe('Figma sync workflows security policy', () => {
       expect(workflow).toMatch(/dry_run:[\s\S]*?default: true\n/);
     });
 
-    it('passes the credentials and the dry run flag only through the environment of the step', async () => {
+    it('should pass the credentials and the dry run flag only through the environment of the step', async () => {
       const workflow = await readWorkflow('figma-webhooks.yaml');
 
       ['FIGMA_ACCESS_TOKEN', 'FIGMA_WEBHOOK_ENDPOINT', 'FIGMA_WEBHOOK_PASSCODE', 'GH_APP_PRIVATE_KEY'].forEach(
@@ -179,7 +182,7 @@ describe('Figma sync workflows security policy', () => {
   });
 
   describe.each(ALL_WORKFLOWS)('%s', (file) => {
-    it('never expands untrusted inputs or secrets into a shell script', async () => {
+    it('should never expand untrusted inputs or secrets into a shell script', async () => {
       const scripts = runScriptLines(await readWorkflow(file)).join('\n');
 
       expect(scripts).not.toContain('client_payload');
@@ -188,7 +191,7 @@ describe('Figma sync workflows security policy', () => {
       expect(scripts).not.toContain(expression('github.event.'));
     });
 
-    it('does not persist checkout credentials', async () => {
+    it('should not persist checkout credentials', async () => {
       const workflow = await readWorkflow(file);
       const checkouts = workflow.match(/uses: actions\/checkout@/g) ?? [];
       const unpersisted = workflow.match(/persist-credentials: false/g) ?? [];
@@ -196,7 +199,7 @@ describe('Figma sync workflows security policy', () => {
       expect(unpersisted).toHaveLength(checkouts.length);
     });
 
-    it('pins third-party actions to a commit', async () => {
+    it('should pin third-party actions to a commit', async () => {
       const uses = (await readWorkflow(file)).match(/uses: (?!\.\/)\S+/g) ?? [];
 
       uses.forEach((line) => {
