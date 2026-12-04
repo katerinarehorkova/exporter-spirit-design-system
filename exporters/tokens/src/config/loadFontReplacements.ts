@@ -37,7 +37,11 @@ const readFontReplacements = (config: unknown, configPath: string): FontReplacem
     );
   }
 
-  fontReplacements.forEach(({ search }, index) => {
+  fontReplacements.forEach(({ search, replace }, index) => {
+    if (!search || !replace) {
+      return;
+    }
+
     try {
       // `search` is applied as a regular expression, so a typo should fail here with the config path and index
       RegExp(search.trim(), 'g');
