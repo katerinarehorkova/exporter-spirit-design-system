@@ -208,9 +208,9 @@ The Supernova entry still reads up to **5** pairs from the pipeline fields in `c
 
 #### Figma (Spirit Config)
 
-The Figma entry (`export:figma`) reads any number of pairs from `tokens.fontReplacements` in the
-root Spirit config (`spirit.config.ts`, `spirit.config.json`, `.spiritrc.json`,
-and the other supported siblings). Pairs apply in array order.
+The Figma entry (`export:figma`) applies the pairs in `tokens.fontReplacements` in array order, with no limit on the
+number of pairs. Use a single root Spirit config: `spirit.config.json` takes precedence over other supported files,
+including `spirit.config.ts` and `.spiritrc.json`. The exporter does not merge files.
 
 ```json
 {
