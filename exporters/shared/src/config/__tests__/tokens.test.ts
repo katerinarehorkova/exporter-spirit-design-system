@@ -1,4 +1,4 @@
-import { parseFontReplacements, parseTokenSources } from '../tokens';
+import { hasDisjointOutputPaths, parseTokenSources } from '../tokens';
 
 const CONFIG_PATH = 'spirit.config.json';
 
@@ -15,28 +15,16 @@ describe('parseTokenSources', () => {
   });
 
   it('should read targets with all optional fields', async () => {
-    const fontReplacements = [{ search: 'Inter', replace: 'General Sans' }];
     const source = {
       fileKey: 'abc_123-X',
       brand: 'Product',
       out: 'src/tokens',
-      font: { replacements: fontReplacements },
       branch: 'chore/tokens-{slug}',
       commitMessage: 'chore(tokens): sync {brand} tokens',
-      pullRequestTitle: 'Chore(tokens): Sync {brand} tokens',
+      pullRequestTitle: 'chore(tokens): sync {brand} tokens',
     };
 
-    await expect(load({ targets: [source] })).resolves.toEqual([
-      {
-        fileKey: 'abc_123-X',
-        brand: 'Product',
-        out: 'src/tokens',
-        fontReplacements,
-        branch: 'chore/tokens-{slug}',
-        commitMessage: 'chore(tokens): sync {brand} tokens',
-        pullRequestTitle: 'Chore(tokens): Sync {brand} tokens',
-      },
-    ]);
+    await expect(load({ targets: [source] })).resolves.toEqual([source]);
   });
 
   it.each([
@@ -75,13 +63,6 @@ describe('parseTokenSources', () => {
       'unknown placeholder {nope}',
     ],
     [
-      'font.replacements is invalid',
-      {
-        targets: [{ fileKey: 'k', brand: 'B', out: 'o', font: { replacements: [{ search: '(', replace: 'x' }] } }],
-      },
-      'tokens.targets[0].font.replacements[0].search" is not a valid regular expression',
-    ],
-    [
       'a target is duplicated',
       {
         targets: [
@@ -107,10 +88,13 @@ describe('parseTokenSources', () => {
   });
 });
 
-describe('parseFontReplacements', () => {
-  it('should skip the expression check for an empty search or replace', () => {
-    const replacements = [{ search: '', replace: 'x' }];
+describe('hasDisjointOutputPaths', () => {
+  it('should accept disjoint output directories', () => {
+    expect(hasDisjointOutputPaths([{ out: 'a' }, { out: 'b' }])).toBe(true);
+  });
 
-    expect(parseFontReplacements(replacements, CONFIG_PATH, 'tokens.fontReplacements')).toEqual(replacements);
+  it('should reject equal or nested output directories', () => {
+    expect(hasDisjointOutputPaths([{ out: 'a' }, { out: 'a' }])).toBe(false);
+    expect(hasDisjointOutputPaths([{ out: 'a' }, { out: 'a/b' }])).toBe(false);
   });
 });

@@ -106,8 +106,8 @@ The sync aborts before changing a target when it cannot discover or download the
 
 A Figma library publish starts the router workflow `figma-library-publish.yaml`, which discovers the opted-in
 repositories once and calls this exporter's reusable workflow `figma-assets-sync.yaml` for the assets and the tokens
-exporter's `figma-tokens-sync.yaml` for product tokens. See [ADR 019][adr-019] for the connections and the step-by-step
-workflow. The router can also be started manually, optionally with a Figma file key. Credentials live in the `figma`
+exporter's `figma-tokens-sync.yaml` for product tokens. See [ADR 019][adr-019] for the decision and the
+[tokens exporter README][tokens-readme] for the connections and the step-by-step workflow. The router can also be started manually, optionally with a Figma file key. Credentials live in the `figma`
 GitHub Actions environment.
 
 The router authenticates as the GitHub App and probes the supported root config filenames in each repository the App
@@ -117,8 +117,8 @@ skipped for assets. Config files are parsed as data and never executed. A run is
 than 128 targets per section. Repository dispatch events must provide `client_payload.file_key`; manual runs can
 synchronize every opted-in file.
 
-Each configured target gets its own updating pull request. The reusable workflow builds this CLI and the sync jobs
-download it; they do not install this monorepo. They check out the exact revision inspected by discovery with
+Each configured target gets its own updating pull request. The router builds this CLI once and the sync jobs download
+it; they do not install this monorepo. They check out the exact revision inspected by discovery with
 non-cone sparse checkout limited to the discovered root config and the validated output directory. Figma publish notes
 are resolved inside each target job and written directly to a temporary pull-request body file; private checkout data
 and publish notes are never uploaded as workflow artifacts.
@@ -130,8 +130,8 @@ to a dry run:
 yarn workspace @alma-oss/spirit-assets-exporter webhooks --dry-run
 ```
 
-It reads `FIGMA_ACCESS_TOKEN` (with webhook write access), `FIGMA_WEBHOOK_ENDPOINT`, and `FIGMA_WEBHOOK_PASSCODE`, and
-creates only the missing library publish webhooks.
+It reads `FIGMA_ACCESS_TOKEN` (with `webhooks:read` and `webhooks:write` access), `FIGMA_WEBHOOK_ENDPOINT`, and
+`FIGMA_WEBHOOK_PASSCODE`. It creates missing library publish webhooks and reactivates matching paused webhooks.
 
 The orchestrator repository and its Actions run are public. Job names and logs are redacted, and repository-specific
 values are masked before checkout, but sparse checkout is a risk reduction rather than a strict confidentiality
@@ -204,3 +204,4 @@ yarn workspace @alma-oss/spirit-assets-exporter test
 
 [web-react-figma-config]: https://github.com/alma-oss/spirit-design-system/blob/main/packages/web-react/figma.config.json
 [adr-019]: ../../docs/decisions/019-figma-library-publish-router.md
+[tokens-readme]: ../tokens/README.md#connections-and-workflow

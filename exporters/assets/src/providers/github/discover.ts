@@ -1,14 +1,15 @@
 import {
   assertTargetLimit,
+  DEFAULT_ASSETS_GIT_TEMPLATES,
+  DEFAULT_TOKENS_GIT_TEMPLATES,
   inspectRepositories,
   resolveDiscoverTargets,
   type DiscoverRepositoriesOptions,
   type DiscoverTarget,
   type RepositoryInspection,
 } from '@alma-oss/spirit-exporter-github';
-import { DEFAULT_TOKEN_GIT_TEMPLATES, parseTokenSources } from '@alma-oss/spirit-exporter-shared/config';
+import { hasDisjointOutputPaths, parseTokenSources as parseTokenTargets } from '@alma-oss/spirit-exporter-shared/config';
 
-import { DEFAULT_GIT_TEMPLATES } from '../../constants';
 import { ConfigError } from '../../errors';
 import { tryParseOptInConfig } from '../../repository/optIn';
 
@@ -37,7 +38,7 @@ const discoverAssetsSection = (inspection: RepositoryInspection, fileKey?: strin
     return [];
   }
 
-  return resolveDiscoverTargets(inspection, optIn.config, optIn.config.targets, DEFAULT_GIT_TEMPLATES);
+  return resolveDiscoverTargets(inspection, optIn.config, optIn.config.targets, DEFAULT_ASSETS_GIT_TEMPLATES);
 };
 
 const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: string): DiscoverTarget[] => {
@@ -45,7 +46,7 @@ const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: strin
   let sources;
 
   try {
-    sources = parseTokenSources(config, configFile.path);
+    sources = parseTokenTargets(config, configFile.path);
   } catch (error) {
     /* istanbul ignore if -- Parsing converts all validation failures to ConfigError. */
     if (!(error instanceof ConfigError)) {
@@ -63,7 +64,7 @@ const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: strin
     log(`Skipping ${label}: no token source matches the published Figma file.`);
   }
 
-  return resolveDiscoverTargets(inspection, {}, matching, DEFAULT_TOKEN_GIT_TEMPLATES);
+  return resolveDiscoverTargets(inspection, {}, matching, DEFAULT_TOKENS_GIT_TEMPLATES);
 };
 
 /**
@@ -105,9 +106,25 @@ export const discoverPublishTargets = async ({
       inspection.log(`Skipping ${inspection.label}: no assets or tokens configuration.`);
     }
 
+    const assets = hasAssets ? discoverAssetsSection(inspection, fileKey) : [];
+    const tokens = hasTokens ? discoverTokensSection(inspection, fileKey) : [];
+    const assetBranches = new Set(assets.map(({ branch }) => branch));
+
+    if (!hasDisjointOutputPaths([...assets, ...tokens])) {
+      inspection.log(`Skipping ${inspection.label}: resolved output directories overlap across assets and tokens.`);
+
+      return { assets: [], tokens: [] };
+    }
+
+    if (tokens.some(({ branch }) => assetBranches.has(branch))) {
+      inspection.log(`Skipping ${inspection.label}: resolved git branches are not unique across assets and tokens.`);
+
+      return { assets: [], tokens: [] };
+    }
+
     return {
-      assets: hasAssets ? discoverAssetsSection(inspection, fileKey) : [],
-      tokens: hasTokens ? discoverTokensSection(inspection, fileKey) : [],
+      assets,
+      tokens,
     };
   });
   const assets = results.flatMap((result) => result.assets);
@@ -131,7 +148,7 @@ export const discoverFileKeys = async (options: DiscoverRepositoriesOptions): Pr
     let sources: Array<{ fileKey: string }> = [];
 
     try {
-      sources = parseTokenSources(config, configFile.path);
+      sources = parseTokenTargets(config, configFile.path);
     } catch {
       // An invalid tokens section configures no usable file key.
     }

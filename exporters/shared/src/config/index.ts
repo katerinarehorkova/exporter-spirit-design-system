@@ -4,10 +4,8 @@ export { loadSpiritConfig, type LoadedSpiritConfig, type LoadSpiritConfigOptions
 export { parseSpiritConfigSource } from './parse';
 export { expectedRepositoryConfigPath, expectedRepositoryConfigPaths } from './paths';
 export {
-  DEFAULT_TOKEN_GIT_TEMPLATES,
-  parseFontReplacements,
+  hasDisjointOutputPaths,
   parseTokenSources,
   TOKEN_GIT_TEMPLATE_PLACEHOLDERS,
-  type FontReplacement,
   type TokenSource,
 } from './tokens';
