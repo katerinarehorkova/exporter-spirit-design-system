@@ -1,7 +1,7 @@
 /**
- * Default library entry loaded by `src/index.ts` (and therefore `generated/exporter.cjs`): reads a Figma Config file
- * with the Figma adapter and writes the generated files to `.build-figma/`. The automation workflows use
- * `src/bin/standalone.ts` instead.
+ * Local Figma export: reads a Figma Config file with the Figma adapter and writes the generated files to
+ * `.build-figma/`. The automation workflows use `src/bin/standalone.ts` instead. The Pulsar library entry
+ * (`src/index.ts` → `generated/exporter.cjs`) still loads Supernova until that path is removed.
  *
  * With `--target <out>` the file key and the font family replacements come from the `tokens.targets` entry with that
  * output directory in the root Spirit config (`spirit.config.ts` and siblings). With a positional `<fileKey>` the

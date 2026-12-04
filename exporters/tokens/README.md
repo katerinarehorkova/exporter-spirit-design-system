@@ -2,8 +2,8 @@
 
 The Spirit Tokens Exporter is a custom exporter for the Spirit Design System, developed by [Alma Career (formerly LMC)][alma-career],
 to generate SCSS and JavaScript variables and maps for use in your projects.
-Built for seamless integration with [Supernova][supernova-studio], the exporter processes design tokens extracted from Figma through Supernova,
-transforming them into a structured set of reusable styles.
+Library publish automation and the local `export:figma` / `sync:figma` flows use Figma. The Pulsar library entry
+(`generated/exporter.cjs`) still loads the [Supernova][supernova-studio] adapter until that path is removed.
 
 The exporter performs the following operations to ensure an efficient and organized token structure:
 
@@ -68,12 +68,12 @@ The exporter processes these tokens to ensure they are updated with the device t
 
 The exporter pipeline is split into a source adapter and a source-agnostic core:
 
-1. The entry (`src/index.ts`, which loads `src/bin/supernova.ts`) calls a source adapter, currently `SupernovaAdapter` (`src/adapters/supernova`).
-   The adapter is the only place that uses the Supernova SDK types: it fetches tokens, groups and themes,
-   resolves the themes and devices, and maps everything to the internal model (`src/core/types`).
+1. The library entry (`src/index.ts`) loads `src/bin/supernova.ts` and builds `generated/exporter.cjs` for Pulsar.
+   Figma automation uses a separate standalone CLI (`src/bin/standalone.ts` → `dist/standalone.mjs`) that runs
+   `sync` and `deliver` without Pulsar. Local one-off Figma exports use `src/bin/figma.ts` via `export:figma`.
 2. Everything after the adapter (token processors, object processors, generators, filters and helpers)
-   works only with the internal model (`TokenCollection`, `DesignToken`) and never imports the SDK types.
-3. The adapter also turns the generated files into the files of its tool (`src/adapters/supernova/fileWriter.ts`).
+   works only with the internal model (`TokenCollection`, `DesignToken`) and never imports the source SDK types.
+3. The Supernova Pulsar entry stays until that path is removed. Figma is already the source for sync and local export.
 
 To support another source, implement the `SourceAdapter` interface (`src/adapters/SourceAdapter.ts`).
 
@@ -101,13 +101,14 @@ Once activated, the original data will be generated alongside other outputs and 
 ## Source Adapters
 
 The exporter reads tokens through a source adapter (`src/adapters`) that maps the source's own format to the internal
-token model (`src/core/types`). The Supernova adapter is the one the pipeline runs on today.
+token model (`src/core/types`). Automated sync and `export:figma` use `FigmaAdapter`. The Pulsar library entry still
+uses `SupernovaAdapter` (see [Architecture](#architecture)).
 
 ### Figma Adapter
 
 `FigmaAdapter` (`src/adapters/figma`) reads a Figma Config file through the Figma REST API: local variables, style
-metadata, and the style nodes (properties and variable bindings). One file is one brand. It is not wired into the
-pipeline yet.
+metadata, and the style nodes (properties and variable bindings). One file is one brand. It is wired into the `sync`
+and `export:figma` flows.
 
 ```ts
 const adapter = new FigmaAdapter({ token: process.env.FIGMA_ACCESS_TOKEN, onWarning: console.warn });
@@ -141,25 +142,29 @@ What the REST API can export is narrower than what the scopes allow:
 
 #### Running Locally
 
-The `export:figma` script runs the adapter from Node.js and writes the generated files to `.build-figma/`. Font replacements are read from
-the matching `tokens.targets` entry in the root Spirit config when present; without that key the plain font names from the
-Figma file are kept.
+The `export:figma` script runs the adapter from Node.js and writes the generated files to `.build-figma/`. With
+`--target <out>` it reads the `tokens.targets` entry with that output directory from the root Spirit config and uses its
+`fileKey` and `fontReplacements`. With a plain `<fileKey>` the file is exported as is, so the font names from the Figma
+file are kept.
 
 The `fileKey` is the part of the Figma file URL after `/design/`. The token is read from `FIGMA_ACCESS_TOKEN`, either
 set in the shell or in an `exporters/tokens/.env` file (`FIGMA_ACCESS_TOKEN=...`, ignored by Git).
 
 ```shell
+yarn workspace @alma-oss/spirit-tokens-exporter export:figma --target <out>
 yarn workspace @alma-oss/spirit-tokens-exporter export:figma <fileKey> [brandId]
 
-yarn workspace @alma-oss/spirit-tokens-exporter export:figma BXRF3VABXQm2TGkL0nwS4i # Spirit Config
+yarn workspace @alma-oss/spirit-tokens-exporter export:figma --target packages/design-tokens/src # Spirit Config
 ```
+
+The `out` of a target is unique, so it identifies the target even when several targets share a `fileKey`.
 
 The `sync:figma` script does what the automation does: it syncs every `tokens.targets` entry of the root Spirit config
 into its `out` directory.
 
 ```shell
 yarn workspace @alma-oss/spirit-tokens-exporter sync:figma
-yarn workspace @alma-oss/spirit-tokens-exporter sync:figma --brand Spirit --out packages/design-tokens/src
+yarn workspace @alma-oss/spirit-tokens-exporter sync:figma --file-key BXRF3VABXQm2TGkL0nwS4i --brand Spirit --out packages/design-tokens/src
 ```
 
 The `out` directory becomes an exact mirror of the generated files. It must contain only generated files, because
@@ -179,7 +184,8 @@ and the Figma publish notes. A publish from a file that no repository configures
 
 To add a product:
 
-1. Give the Spirit `FIGMA_ACCESS_TOKEN` access to the product tokens file.
+1. Give the Spirit `FIGMA_ACCESS_TOKEN` access to the product tokens file and the `webhooks:read` and
+   `webhooks:write` scopes.
 2. Install the Spirit GitHub App in the product repository.
 3. Add a `tokens.targets` entry to the `spirit.config.json` of the product repository.
 4. Run the `Figma Webhooks` workflow once to create the library publish webhook of the new file. It defaults to a dry
@@ -190,12 +196,13 @@ The workflows run a standalone CLI that is built from this package without insta
 
 ```shell
 yarn workspace @alma-oss/spirit-tokens-exporter build:standalone
-node exporters/tokens/dist/standalone.mjs sync --repository-root <dir> [--brand <brand> --out <out>]
+node exporters/tokens/dist/standalone.mjs sync --repository-root <dir> [--file-key <key> --brand <brand> --out <out>]
 node exporters/tokens/dist/standalone.mjs deliver --help
 ```
 
-`sync` also takes `--config`, `--publish-notes-path`, and `--body-path` for the pull request body. `deliver` commits the
-`out` directory to the automation branch, and opens or updates the pull request as the GitHub App.
+`--file-key`, `--brand`, and `--out` are used together to select one target. `sync` also takes `--config`,
+`--publish-notes-path`, and `--body-path` for the pull request body. `deliver` commits the `out` directory to the
+automation branch, and opens or updates the pull request as the GitHub App.
 
 #### Connections and Workflow
 
@@ -253,7 +260,8 @@ sequenceDiagram
         Router-->>Make: Nothing to sync
     else Targets found
         Router->>Sync: Assets matrix and tokens matrix
-        Sync->>Sync: Build the standalone CLI
+        Router->>Router: Build and upload the standalone CLIs
+        Sync->>Sync: Download the prepared CLI
         Sync->>Product: Sparse checkout of the config and the output directory
         Sync->>Figma: Read the file, fetch the publish notes
         Sync->>Sync: Mirror the generated files
@@ -315,10 +323,11 @@ The Supernova entry still reads up to **5** pairs from the pipeline fields in `c
 
 #### Figma (Spirit Config)
 
-The Figma entry (`export:figma`) applies the pairs on the matching `tokens.targets` entry in array order, with no limit
-on the number of pairs. Each target carries its own replacements, the same way `assets.targets` lists per-brand asset
-outputs. Use a single root Spirit config: `spirit.config.json` takes precedence over other supported files, including
-`spirit.config.ts` and `.spiritrc.json`. The exporter does not merge files.
+The Figma entry (`export:figma --target <out>`) applies the pairs of the selected `tokens.targets` entry in array order, with no limit
+on the number of pairs. `--target <out>` selects the entry. Each
+target carries its own replacements, the same way `assets.targets` lists per-brand asset outputs. Use a single root
+Spirit config: `spirit.config.json` takes precedence over other supported files, including `spirit.config.ts` and
+`.spiritrc.json`. The exporter does not merge files.
 
 ```json
 {
@@ -356,7 +365,7 @@ assets. A library publish of a file whose key matches a target syncs the generat
         "font": {
           "replacements": [{ "search": "Inter", "replace": "General Sans" }]
         },
-        "branch": "chore/figma-tokens-sync-{slug}",
+        "branch": "chore/figma-tokens-sync-{brand}",
         "commitMessage": "chore(tokens): sync {brand} tokens from Figma",
         "pullRequestTitle": "chore(tokens): sync {brand} tokens from Figma"
       }
