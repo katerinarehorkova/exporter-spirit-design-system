@@ -144,25 +144,29 @@ What the REST API can export is narrower than what the scopes allow:
 
 #### Running Locally
 
-The `export:figma` script runs the adapter from Node.js and writes the generated files to `.build-figma/`. Font replacements are read from
-the matching `tokens.targets` entry in the root Spirit config when present; without that key the plain font names from the
-Figma file are kept.
+The `export:figma` script runs the adapter from Node.js and writes the generated files to `.build-figma/`. With
+`--target <out>` it reads the `tokens.targets` entry with that output directory from the root Spirit config and uses its
+`fileKey` and `fontReplacements`. With a plain `<fileKey>` the file is exported as is, so the font names from the Figma
+file are kept.
 
 The `fileKey` is the part of the Figma file URL after `/design/`. The token is read from `FIGMA_ACCESS_TOKEN`, either
 set in the shell or in an `exporters/tokens/.env` file (`FIGMA_ACCESS_TOKEN=...`, ignored by Git).
 
 ```shell
+yarn workspace @alma-oss/spirit-tokens-exporter export:figma --target <out>
 yarn workspace @alma-oss/spirit-tokens-exporter export:figma <fileKey> [brandId]
 
-yarn workspace @alma-oss/spirit-tokens-exporter export:figma BXRF3VABXQm2TGkL0nwS4i # Spirit Config
+yarn workspace @alma-oss/spirit-tokens-exporter export:figma --target packages/design-tokens/src # Spirit Config
 ```
+
+The `out` of a target is unique, so it identifies the target even when several targets share a `fileKey`.
 
 The `sync:figma` script does what the automation does: it syncs every `tokens.targets` entry of the root Spirit config
 into its `out` directory.
 
 ```shell
 yarn workspace @alma-oss/spirit-tokens-exporter sync:figma
-yarn workspace @alma-oss/spirit-tokens-exporter sync:figma --brand Spirit --out packages/design-tokens/src
+yarn workspace @alma-oss/spirit-tokens-exporter sync:figma --file-key BXRF3VABXQm2TGkL0nwS4i --brand Spirit --out packages/design-tokens/src
 ```
 
 The `out` directory becomes an exact mirror of the generated files. It must contain only generated files, because
@@ -258,7 +262,8 @@ sequenceDiagram
         Router-->>Make: Nothing to sync
     else Targets found
         Router->>Sync: Assets matrix and tokens matrix
-        Sync->>Sync: Build the standalone CLI
+        Router->>Router: Build and upload the standalone CLIs
+        Sync->>Sync: Download the prepared CLI
         Sync->>Product: Sparse checkout of the config and the output directory
         Sync->>Figma: Read the file, fetch the publish notes
         Sync->>Sync: Mirror the generated files
@@ -320,10 +325,11 @@ The Supernova entry still reads up to **5** pairs from the pipeline fields in `c
 
 #### Figma (Spirit Config)
 
-The Figma entry (`export:figma`) applies the pairs on the matching `tokens.targets` entry in array order, with no limit
-on the number of pairs. Each target carries its own replacements, the same way `assets.targets` lists per-brand asset
-outputs. Use a single root Spirit config: `spirit.config.json` takes precedence over other supported files, including
-`spirit.config.ts` and `.spiritrc.json`. The exporter does not merge files.
+The Figma entry (`export:figma --target <out>`) applies the pairs of the selected `tokens.targets` entry in array order, with no limit
+on the number of pairs. `--target <out>` selects the entry. Each
+target carries its own replacements, the same way `assets.targets` lists per-brand asset outputs. Use a single root
+Spirit config: `spirit.config.json` takes precedence over other supported files, including `spirit.config.ts` and
+`.spiritrc.json`. The exporter does not merge files.
 
 ```json
 {

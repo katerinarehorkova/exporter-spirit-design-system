@@ -713,6 +713,42 @@ describe('discoverPublishTargets', () => {
     expect(messages.join('\n')).toContain('tokens.targets[0].brand');
   });
 
+  it('should skip a repository when assets and tokens resolve to the same branch', async () => {
+    const messages: string[] = [];
+    const config = JSON.stringify({
+      assets: {
+        fileKey: 'shared-file',
+        targets: [{ brand: 'Spirit', out: 'svg', assets: ['icons'], branch: 'chore/figma-sync' }],
+      },
+      tokens: {
+        targets: [{ fileKey: 'shared-file', brand: 'Spirit', out: 'tokens', branch: 'chore/figma-sync' }],
+      },
+    });
+
+    await expect(discover(config, 'shared-file', messages)).resolves.toEqual({ assets: [], tokens: [] });
+    expect(messages).toContain(
+      'Skipping alma-oss/spirit-design-system: resolved git branches are not unique across assets and tokens.',
+    );
+  });
+
+  it('should skip a repository when assets and tokens have overlapping output directories', async () => {
+    const messages: string[] = [];
+    const config = JSON.stringify({
+      assets: {
+        fileKey: 'shared-file',
+        targets: [{ brand: 'Spirit', out: 'generated', assets: ['icons'], branch: 'chore/assets' }],
+      },
+      tokens: {
+        targets: [{ fileKey: 'shared-file', brand: 'Spirit', out: 'generated/tokens', branch: 'chore/tokens' }],
+      },
+    });
+
+    await expect(discover(config, 'shared-file', messages)).resolves.toEqual({ assets: [], tokens: [] });
+    expect(messages).toContain(
+      'Skipping alma-oss/spirit-design-system: resolved output directories overlap across assets and tokens.',
+    );
+  });
+
   it('should redact an invalid tokens section', async () => {
     const messages: string[] = [];
 

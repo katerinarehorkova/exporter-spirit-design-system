@@ -117,8 +117,8 @@ skipped for assets. Config files are parsed as data and never executed. A run is
 than 128 targets per section. Repository dispatch events must provide `client_payload.file_key`; manual runs can
 synchronize every opted-in file.
 
-Each configured target gets its own updating pull request. The reusable workflow builds this CLI and the sync jobs
-download it; they do not install this monorepo. They check out the exact revision inspected by discovery with
+Each configured target gets its own updating pull request. The router builds this CLI once and the sync jobs download
+it; they do not install this monorepo. They check out the exact revision inspected by discovery with
 non-cone sparse checkout limited to the discovered root config and the validated output directory. Figma publish notes
 are resolved inside each target job and written directly to a temporary pull-request body file; private checkout data
 and publish notes are never uploaded as workflow artifacts.

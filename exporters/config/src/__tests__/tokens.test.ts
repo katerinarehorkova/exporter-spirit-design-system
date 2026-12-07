@@ -72,6 +72,26 @@ describe('parseTokenTargets', () => {
       },
       'duplicates an earlier target',
     ],
+    [
+      'an output directory is duplicated',
+      {
+        targets: [
+          { fileKey: 'a', brand: 'A', out: 'tokens' },
+          { fileKey: 'b', brand: 'B', out: 'tokens' },
+        ],
+      },
+      'out" duplicates an earlier output directory',
+    ],
+    [
+      'output directories overlap',
+      {
+        targets: [
+          { fileKey: 'a', brand: 'A', out: 'tokens' },
+          { fileKey: 'b', brand: 'B', out: 'tokens/nested' },
+        ],
+      },
+      'out" directories must not overlap',
+    ],
   ])('should reject a config when %s', async (_name, tokens, message) => {
     await expect(load(tokens)).rejects.toThrow(message);
   });

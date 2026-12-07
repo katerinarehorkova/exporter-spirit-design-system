@@ -19,10 +19,10 @@ each tokens file needs a webhook of its own. A new product must not need a chang
   `figma-library-publish` dispatch and does no routing.
 - One router workflow, `figma-library-publish.yaml`, discovers once. It lists the GitHub App repositories, reads each
   root `spirit.config.json` once, and keeps the `assets` entries and the `tokens.targets` entries whose file key matches.
-  It outputs an assets matrix and a tokens matrix.
-- `figma-assets-sync.yaml` and `figma-tokens-sync.yaml` are reusable workflows called by the router. Each one builds its
-  own standalone CLI, syncs inside a sparse checkout, and delivers its own updating pull request. A failure in one does
-  not block the other.
+  It outputs an assets matrix and a tokens matrix, builds the required standalone CLIs once, and uploads them.
+- `figma-assets-sync.yaml` and `figma-tokens-sync.yaml` are reusable workflows called by the router. Each one downloads
+  its prepared CLI, syncs inside a sparse checkout, and delivers its own updating pull request. A failure in one does not
+  block the other.
 - GitHub App discovery, templates, delivery, publish notes, and webhook handling live in the private
   `@alma-oss/spirit-exporter-github` package. The assets and tokens exporters share it, and their pull requests are
   delivered by the same code.

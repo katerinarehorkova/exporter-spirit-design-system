@@ -63,12 +63,23 @@ describe('resolveDiscoverTargets', () => {
   it('should skip the repository when branches collide', () => {
     const log = jest.fn();
     const targets = [
-      { brand: 'A', out: 'o' },
-      { brand: 'B', out: 'o' },
+      { brand: 'A', out: 'a', branch: 'chore/same' },
+      { brand: 'B', out: 'b', branch: 'chore/same' },
     ];
 
     expect(resolveDiscoverTargets(createInspection(log), {}, targets, defaults)).toEqual([]);
     expect(log).toHaveBeenCalledWith('Skipping org/repo: resolved git branches are not unique.');
+  });
+
+  it('should skip the repository when output directories overlap', () => {
+    const log = jest.fn();
+    const targets = [
+      { brand: 'A', out: 'tokens', branch: 'chore/a' },
+      { brand: 'B', out: 'tokens/nested', branch: 'chore/b' },
+    ];
+
+    expect(resolveDiscoverTargets(createInspection(log), {}, targets, defaults)).toEqual([]);
+    expect(log).toHaveBeenCalledWith('Skipping org/repo: resolved output directories overlap.');
   });
 });
 

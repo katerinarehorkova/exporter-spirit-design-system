@@ -17,6 +17,16 @@ export type TokenTarget = {
   pullRequestTitle?: string;
 };
 
+export const hasDisjointOutputPaths = (targets: Array<{ out: string }>): boolean =>
+  targets.every(
+    ({ out }, index) =>
+      !targets.some(
+        (candidate, candidateIndex) =>
+          candidateIndex !== index &&
+          (candidate.out === out || candidate.out.startsWith(`${out}/`) || out.startsWith(`${candidate.out}/`)),
+      ),
+  );
+
 const GIT_TEMPLATE_FIELDS = ['branch', 'commitMessage', 'pullRequestTitle'] as const;
 const FILE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
 const SAFE_BRAND_PATTERN = /^[^\p{Cc}\p{Cf}]+$/u;
@@ -139,19 +149,31 @@ export const parseTokenTargets = (config: unknown, configPath: string): TokenTar
   }
 
   const parsed = targets.map((target, index) => parseTokenTarget(target, index, configPath));
-  const seen = new Set<string>();
+  const seenTargets = new Set<string>();
+  const seenOutputs = new Set<string>();
 
   parsed.forEach(({ fileKey, brand, out }, index) => {
     const identity = `${fileKey}\u0000${brand}\u0000${out}`;
 
-    if (seen.has(identity)) {
+    if (seenTargets.has(identity)) {
       throw new ConfigError(
         `Spirit config at ${configPath}: "tokens.targets[${index}]" duplicates an earlier target with the same fileKey, brand and out.`,
       );
     }
 
-    seen.add(identity);
+    if (seenOutputs.has(out)) {
+      throw new ConfigError(
+        `Spirit config at ${configPath}: "tokens.targets[${index}].out" duplicates an earlier output directory.`,
+      );
+    }
+
+    seenTargets.add(identity);
+    seenOutputs.add(out);
   });
+
+  if (!hasDisjointOutputPaths(parsed)) {
+    throw new ConfigError(`Spirit config at ${configPath}: "tokens.targets[].out" directories must not overlap.`);
+  }
 
   return parsed;
 };

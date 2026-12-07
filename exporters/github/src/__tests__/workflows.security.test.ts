@@ -5,8 +5,8 @@ const workflowsDirectory = path.resolve(import.meta.dirname, '../../../../.githu
 const readWorkflow = (name: string): Promise<string> => readFile(path.join(workflowsDirectory, name), 'utf8');
 
 const SYNC_WORKFLOWS = [
-  { file: 'figma-assets-sync.yaml', artifact: 'spirit-assets-cli', workspace: '@alma-oss/spirit-assets-exporter' },
-  { file: 'figma-tokens-sync.yaml', artifact: 'spirit-tokens-cli', workspace: '@alma-oss/spirit-tokens-exporter' },
+  { file: 'figma-assets-sync.yaml', artifact: 'spirit-assets-cli' },
+  { file: 'figma-tokens-sync.yaml', artifact: 'spirit-tokens-cli' },
 ];
 const ALL_WORKFLOWS = [...SYNC_WORKFLOWS.map(({ file }) => file), 'figma-library-publish.yaml', 'figma-webhooks.yaml'];
 
@@ -52,7 +52,7 @@ const runScriptLines = (workflow: string): string[] => {
 };
 
 describe('Figma sync workflows security policy', () => {
-  describe.each(SYNC_WORKFLOWS)('$file', ({ file, artifact, workspace }) => {
+  describe.each(SYNC_WORKFLOWS)('$file', ({ file, artifact }) => {
     it('should be a reusable workflow without triggers of its own or a concurrency group', async () => {
       const workflow = await readWorkflow(file);
 
@@ -64,11 +64,11 @@ describe('Figma sync workflows security policy', () => {
       expect(workflow).not.toContain('concurrency:');
     });
 
-    it('should build its own standalone CLI', async () => {
+    it('should download the standalone CLI prepared by the router', async () => {
       const workflow = await readWorkflow(file);
 
-      expect(workflow).toContain(`yarn workspace ${workspace} build`);
       expect(workflow).toContain(`name: ${artifact}`);
+      expect(workflow).toContain('uses: actions/download-artifact@');
     });
 
     it('should keep private target metadata out of public job names and artifacts', async () => {
@@ -139,12 +139,18 @@ describe('Figma sync workflows security policy', () => {
       const workflow = await readWorkflow('figma-library-publish.yaml');
 
       expect(workflow.match(/exporter discover$/gm)).toHaveLength(1);
+      expect(workflow).toContain('yarn workspace @alma-oss/spirit-assets-exporter build');
+      expect(workflow).toContain('yarn workspace @alma-oss/spirit-tokens-exporter build:standalone');
+      expect(workflow).toContain('name: spirit-assets-cli');
+      expect(workflow).toContain('name: spirit-tokens-cli');
       expect(workflow).toContain('uses: ./.github/workflows/figma-assets-sync.yaml');
       expect(workflow).toContain('uses: ./.github/workflows/figma-tokens-sync.yaml');
       expect(workflow).toContain(`matrix: ${expression('needs.discover.outputs.assets-matrix')}`);
       expect(workflow).toContain(`matrix: ${expression('needs.discover.outputs.tokens-matrix')}`);
       expect(workflow.match(/needs: discover$/gm)).toHaveLength(2);
       expect(workflow).not.toMatch(/needs: \[?(?:assets|tokens)/);
+      expect(workflow).not.toContain('always()');
+      expect(workflow.match(/!cancelled\(\)/g)).toHaveLength(4);
     });
 
     it('should take the file key from the dispatch payload or the manual input only through the environment', async () => {

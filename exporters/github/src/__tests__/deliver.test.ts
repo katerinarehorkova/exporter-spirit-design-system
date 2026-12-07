@@ -126,12 +126,14 @@ describe('deliverPullRequest', () => {
     );
   });
 
-  it('authenticates a lazy promisor fetch triggered by Git add on an existing branch', async () => {
-    const fetchImplementation = jest
+  it('should authenticate a lazy fetch and retry PR creation for an unchanged App branch', async () => {
+    const fetchMock = jest
       .fn()
       .mockResolvedValueOnce(response({ object: { sha: OLD_SHA } }))
       .mockResolvedValueOnce(response([]))
-      .mockResolvedValueOnce(response({ author: { name: 'spirit-assets[bot]' } })) as unknown as typeof fetch;
+      .mockResolvedValueOnce(response({ author: { name: 'spirit-assets[bot]' } }))
+      .mockResolvedValueOnce(response({ number: 42 }));
+    const fetchImplementation = fetchMock as unknown as typeof fetch;
     const git = jest.fn(async (args: string[], environment?: NodeJS.ProcessEnv) => {
       if (args[0] === 'add' && !environment?.GIT_CONFIG_VALUE_0?.startsWith('AUTHORIZATION: basic ')) {
         throw new Error(
@@ -150,15 +152,25 @@ describe('deliverPullRequest', () => {
       return args[0] === 'rev-parse' ? OLD_SHA : '';
     });
 
-    await expect(deliverPullRequest(createOptions(), { fetch: fetchImplementation, git })).resolves.toEqual({
-      changed: false,
-    });
+    await expect(
+      deliverPullRequest(createOptions(), {
+        fetch: fetchImplementation,
+        git,
+        readBody: async () => 'body',
+      }),
+    ).resolves.toEqual({ changed: false, pullRequestNumber: 42 });
     expect(git).toHaveBeenCalledWith(
       ['add', '--all', '--', 'svg'],
       expect.objectContaining({
         GIT_CONFIG_VALUE_0: expect.stringMatching(/^AUTHORIZATION: basic /),
       }),
     );
+    expect(JSON.parse(String((fetchMock.mock.calls[3]?.[1] as RequestInit).body))).toEqual({
+      base: 'main',
+      body: 'body',
+      head: 'chore/figma-icons-sync',
+      title: 'Sync icons',
+    });
   });
 
   it.each([

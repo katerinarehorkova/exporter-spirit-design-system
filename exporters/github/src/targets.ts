@@ -1,3 +1,5 @@
+import { hasDisjointOutputPaths } from '@alma-oss/spirit-exporter-config';
+
 import { DISCOVERY_TARGET_LIMIT } from './constants';
 import { ConfigError } from './errors';
 import { toTargetSlug } from './paths';
@@ -28,7 +30,7 @@ export interface ConfiguredTarget extends GitTemplates {
 
 /**
  * Turns the configured targets of one repository into matrix entries: resolves the Git templates and requires unique
- * branches. An invalid combination skips the whole repository with a log line.
+ * branches and disjoint output trees. An invalid combination skips the whole repository with a log line.
  *
  * @param inspection - The repository the targets belong to.
  * @param inspection.configFile
@@ -78,6 +80,12 @@ export const resolveDiscoverTargets = (
     }
 
     log(redact ? `Skipping ${label}: invalid Git template configuration.` : `Skipping ${label}: ${error.message}`);
+
+    return [];
+  }
+
+  if (!hasDisjointOutputPaths(resolvedTargets)) {
+    log(`Skipping ${label}: resolved output directories overlap.`);
 
     return [];
   }

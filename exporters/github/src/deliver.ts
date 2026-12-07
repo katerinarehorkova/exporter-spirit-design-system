@@ -378,6 +378,10 @@ export const deliverPullRequest = async (
   };
 
   if (!changed) {
+    if (existingBranch.sha && !existingBranch.pullRequest) {
+      return { changed: false, pullRequestNumber: await publishPullRequest() };
+    }
+
     if (!existingBranch.pullRequest || existingBranch.pullRequest.state === 'merged') {
       return { changed: false };
     }

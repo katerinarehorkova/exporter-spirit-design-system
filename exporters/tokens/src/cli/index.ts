@@ -100,6 +100,12 @@ const runSync = async (opts: SyncCliOptions, options: TokensCliDependencies, log
   );
   const write = options.writeFile ?? writeOutputFile;
 
+  if (targets.length > 1 && (publishNotesPath || bodyPath)) {
+    throw new ConfigError(
+      '--publish-notes-path and --body-path require selecting one target with --file-key, --brand and --out.',
+    );
+  }
+
   if (targets.length === 0) {
     log('No token targets to sync.');
   }

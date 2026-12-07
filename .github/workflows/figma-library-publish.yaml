@@ -66,12 +66,12 @@ jobs:
 
       - name: Build tokens sync CLI
         id: build-tokens
-        if: ${{ always() && steps.discover.outputs.has-tokens == 'true' }}
+        if: ${{ !cancelled() && steps.discover.outputs.has-tokens == 'true' }}
         run: yarn workspace @alma-oss/spirit-tokens-exporter build:standalone
 
       - name: Upload tokens sync CLI
         id: upload-tokens
-        if: ${{ always() && steps.build-tokens.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build-tokens.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: spirit-tokens-cli
@@ -80,7 +80,7 @@ jobs:
   assets:
     name: Assets
     needs: discover
-    if: ${{ always() && needs.discover.outputs.has-assets == 'true' && needs.discover.outputs.assets-ready == 'true' }}
+    if: ${{ !cancelled() && needs.discover.outputs.has-assets == 'true' && needs.discover.outputs.assets-ready == 'true' }}
     uses: ./.github/workflows/figma-assets-sync.yaml
     with:
       matrix: ${{ needs.discover.outputs.assets-matrix }}
@@ -91,7 +91,7 @@ jobs:
   tokens:
     name: Tokens
     needs: discover
-    if: ${{ always() && needs.discover.outputs.has-tokens == 'true' && needs.discover.outputs.tokens-ready == 'true' }}
+    if: ${{ !cancelled() && needs.discover.outputs.has-tokens == 'true' && needs.discover.outputs.tokens-ready == 'true' }}
     uses: ./.github/workflows/figma-tokens-sync.yaml
     with:
       matrix: ${{ needs.discover.outputs.tokens-matrix }}

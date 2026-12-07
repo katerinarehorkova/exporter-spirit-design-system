@@ -1,11 +1,6 @@
-import { ConfigError, loadSpiritConfig, type LoadSpiritConfigOptions } from '@alma-oss/spirit-exporter-config';
+import { ConfigError } from '@alma-oss/spirit-exporter-config';
 
 import type { FontReplacement } from '../core/types';
-
-export type LoadFontReplacementsOptions = LoadSpiritConfigOptions & {
-  /** Figma file key of the `tokens.targets` entry whose replacements are read. */
-  fileKey: string;
-};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -105,44 +100,4 @@ export const readTargetFontReplacements = (
   }
 
   return parseFontReplacements(target.fontReplacements, configPath, `${label}.fontReplacements`);
-};
-
-/**
- * Reads the font replacements of the first `tokens.targets` entry with the given file key. No match yields an empty
- * list so font names stay as they are in the source.
- *
- * @param config - Parsed Spirit config.
- * @param configPath - Path of the config file, used in error messages.
- * @param fileKey - Figma file key of the target to read.
- */
-export const readFontReplacements = (config: unknown, configPath: string, fileKey: string): FontReplacement[] => {
-  const targets = readTokenTargets(config, configPath);
-  const index = targets.findIndex((target) => isRecord(target) && target.fileKey === fileKey);
-
-  if (index === -1) {
-    return [];
-  }
-
-  return readTargetFontReplacements(targets[index], index, configPath) ?? [];
-};
-
-/**
- * Reads `tokens.targets[].fontReplacements` of one target from the root Spirit config via the shared exporter config
- * loader. Missing config or target yields an empty list so font names stay as they are in the source.
- *
- * @param configPath - Optional path to a Spirit config file.
- * @param options - The `fileKey` of the target and the optional `repositoryRoot`, matching the assets loader.
- */
-export const loadFontReplacements = async (
-  configPath: string | undefined,
-  options: LoadFontReplacementsOptions,
-): Promise<FontReplacement[]> => {
-  const { fileKey, ...loadOptions } = options;
-  const loaded = await loadSpiritConfig(configPath, loadOptions);
-
-  if (!loaded) {
-    return [];
-  }
-
-  return readFontReplacements(loaded.config, loaded.filepath, fileKey);
 };
