@@ -17,34 +17,8 @@ on:
         required: true
 
 jobs:
-  build:
-    name: Build sync CLI
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout Spirit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Setup Node and Install Dependencies
-        uses: ./.github/actions/setup-install
-
-      - name: Build sync CLI
-        run: yarn workspace @alma-oss/spirit-tokens-exporter build:standalone
-
-      - name: Upload sync CLI
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: spirit-tokens-cli
-          path: exporters/tokens/dist/standalone.mjs
-
   sync:
     name: Synchronize tokens
-    needs: build
     runs-on: ubuntu-24.04
     environment: figma
     timeout-minutes: 15

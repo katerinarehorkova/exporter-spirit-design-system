@@ -23,15 +23,17 @@ permissions:
 
 jobs:
   discover:
-    name: Discover sync targets
+    name: Prepare sync targets
     runs-on: ubuntu-24.04
     environment: figma
     timeout-minutes: 15
     outputs:
       has-assets: ${{ steps.discover.outputs.has-assets }}
       assets-matrix: ${{ steps.discover.outputs.assets-matrix }}
+      assets-ready: ${{ steps.upload-assets.outcome == 'success' }}
       has-tokens: ${{ steps.discover.outputs.has-tokens }}
       tokens-matrix: ${{ steps.discover.outputs.tokens-matrix }}
+      tokens-ready: ${{ steps.upload-tokens.outcome == 'success' }}
 
     steps:
       - name: Checkout Spirit
@@ -50,10 +52,35 @@ jobs:
           GH_APP_PRIVATE_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
         run: yarn workspace @alma-oss/spirit-assets-exporter discover
 
+      - name: Build assets sync CLI
+        if: ${{ steps.discover.outputs.has-assets == 'true' }}
+        run: yarn workspace @alma-oss/spirit-assets-exporter build
+
+      - name: Upload assets sync CLI
+        id: upload-assets
+        if: ${{ steps.discover.outputs.has-assets == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: spirit-assets-cli
+          path: exporters/assets/dist/standalone.mjs
+
+      - name: Build tokens sync CLI
+        id: build-tokens
+        if: ${{ always() && steps.discover.outputs.has-tokens == 'true' }}
+        run: yarn workspace @alma-oss/spirit-tokens-exporter build:standalone
+
+      - name: Upload tokens sync CLI
+        id: upload-tokens
+        if: ${{ always() && steps.build-tokens.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: spirit-tokens-cli
+          path: exporters/tokens/dist/standalone.mjs
+
   assets:
     name: Assets
     needs: discover
-    if: ${{ needs.discover.outputs.has-assets == 'true' }}
+    if: ${{ always() && needs.discover.outputs.has-assets == 'true' && needs.discover.outputs.assets-ready == 'true' }}
     uses: ./.github/workflows/figma-assets-sync.yaml
     with:
       matrix: ${{ needs.discover.outputs.assets-matrix }}
@@ -64,7 +91,7 @@ jobs:
   tokens:
     name: Tokens
     needs: discover
-    if: ${{ needs.discover.outputs.has-tokens == 'true' }}
+    if: ${{ always() && needs.discover.outputs.has-tokens == 'true' && needs.discover.outputs.tokens-ready == 'true' }}
     uses: ./.github/workflows/figma-tokens-sync.yaml
     with:
       matrix: ${{ needs.discover.outputs.tokens-matrix }}
