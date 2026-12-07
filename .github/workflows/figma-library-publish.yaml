@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       file_key:
-        description: Figma file key to sync; leave empty to sync every configured file
+        description: Run only targets for this Figma file key; leave empty to run all configured targets
         required: false
         type: string
   repository_dispatch:
