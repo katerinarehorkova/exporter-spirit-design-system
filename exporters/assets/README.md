@@ -131,7 +131,9 @@ yarn workspace @alma-oss/spirit-assets-exporter webhooks --dry-run
 ```
 
 It reads `FIGMA_ACCESS_TOKEN` (with `webhooks:read` and `webhooks:write` access), `FIGMA_WEBHOOK_ENDPOINT`, and
-`FIGMA_WEBHOOK_PASSCODE`. It creates missing library publish webhooks and reactivates matching paused webhooks.
+`FIGMA_WEBHOOK_PASSCODE`. It creates missing library publish webhooks and reactivates matching paused webhooks. The Make
+scenario behind that endpoint (one Custom webhook for every file, GitHub `repository_dispatch`, secrets in the `figma`
+environment) is documented under [Make bridge][make-bridge] in the tokens exporter README.
 
 The orchestrator repository and its Actions run are public. Job names and logs are redacted, and repository-specific
 values are masked before checkout, but sparse checkout is a risk reduction rather than a strict confidentiality
@@ -204,4 +206,5 @@ yarn workspace @alma-oss/spirit-assets-exporter test
 
 [web-react-figma-config]: https://github.com/alma-oss/spirit-design-system/blob/main/packages/web-react/figma.config.json
 [adr-019]: ../../docs/decisions/019-figma-library-publish-router.md
+[make-bridge]: ../tokens/README.md#make-bridge
 [tokens-readme]: ../tokens/README.md#connections-and-workflow

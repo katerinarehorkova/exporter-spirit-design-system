@@ -39,15 +39,20 @@ each tokens file needs a webhook of its own. A new product must not need a chang
 
 - Publishing any configured tokens file opens or updates one pull request per source in the product repository.
 - Publishing the assets file opens the same assets pull requests as before.
-- Adding a product needs Figma file access, the GitHub App installation, a `tokens.targets` entry, and one manual run of
-  the webhooks workflow.
+- Adding a brand needs Figma file access, the GitHub App installation, a `tokens.targets` entry in the product
+  `spirit.config.json`, and one manual run of the webhooks workflow after the config lands. The checklist is in
+  [Adding a Brand][adding-a-brand] in the tokens exporter README.
 - A publish from a file that no repository configures syncs nothing.
 - Each pull request lists the changed token files and the Figma publish notes.
 - Two Figma tokens files in one team can share a Make scenario, but each still needs a webhook of its own.
 - The `FIGMA_ACCESS_TOKEN` needs webhook write access and access to every product tokens file.
-- The Make webhook is named for Spirit icons today and must forward every file key. Verify the passcode there.
+- The Make webhook is named for Spirit icons today and must forward every file key. Verify the passcode there. How the
+  scenario is built, which GitHub secrets it needs, and how it differs from the Make Figma app are documented under
+  [Make bridge][make-bridge] in the tokens exporter README.
 - The router and the webhooks workflow run in this public repository, so the same metadata exposure as in
   [ADR 013][adr-013] applies. The webhooks workflow logs no file keys, endpoints, or passcodes.
 
 [adr-013]: 013-figma-assets-sync.md
+[adding-a-brand]: ../../exporters/tokens/README.md#adding-a-brand
+[make-bridge]: ../../exporters/tokens/README.md#make-bridge
 [tokens-readme]: ../../exporters/tokens/README.md#connections-and-workflow

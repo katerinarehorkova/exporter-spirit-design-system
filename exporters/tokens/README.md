@@ -182,15 +182,40 @@ one pull request per source whose `fileKey` matches the published file. The pull
 and the Figma publish notes. A publish from a file that no repository configures syncs nothing. See [ADR 019][adr-019] for the decision and
 [Connections and Workflow](#connections-and-workflow) for the step-by-step flow.
 
-To add a product:
+##### Adding a Brand
 
-1. Give the Spirit `FIGMA_ACCESS_TOKEN` access to the product tokens file and the `webhooks:read` and
-   `webhooks:write` scopes.
-2. Install the Spirit GitHub App in the product repository.
-3. Add a `tokens.targets` entry to the `spirit.config.json` of the product repository.
-4. Run the `Figma Webhooks` workflow once to create the library publish webhook of the new file. It defaults to a dry
-   run that only reports what it would create.
-5. Run `Figma Library Publish` with the file key to get the first pull request.
+A new brand is a new Figma tokens file plus a `tokens.targets` entry. It does not need a new Make scenario: every file
+shares the [Make bridge](#make-bridge). Adding the config alone does not register Figma webhooks; that step is always
+manual in `alma-oss/spirit-design-system`.
+
+###### First Time for a Product Repository
+
+Do this when the product repository is not yet on the Figma sync path (no Spirit GitHub App, or no root
+`spirit.config.json` used for assets/tokens sync).
+
+1. Give the Spirit `FIGMA_ACCESS_TOKEN` access to the product tokens file (and keep the `webhooks:read` and
+   `webhooks:write` scopes).
+2. Install the Spirit GitHub App on the product repository (the same App the assets sync already uses when the repo
+   syncs icons).
+3. Add a root `spirit.config.json` with a `tokens.targets` entry (`fileKey`, `brand`, `out`, and any
+   `fontReplacements`). Reuse the existing file if the repo already has one for assets; only append the tokens target.
+4. Run **Figma Webhooks** by hand (dry run, then with dry run off) so Figma gets a `LIBRARY_PUBLISH` webhook for the new
+   file. Existing webhooks are left alone; the workflow never deletes a webhook.
+5. Run **Figma Library Publish** with the new file key once for the first pull request, or wait for a real library
+   publish in Figma.
+
+###### Another Target in an Existing Repository
+
+Do this when the product repository already has the Spirit GitHub App and a root `spirit.config.json` (for example it
+already syncs assets or another tokens brand).
+
+1. Give the Spirit `FIGMA_ACCESS_TOKEN` access to the new tokens file if it is not already covered.
+2. Append a `tokens.targets` entry to the existing `spirit.config.json` (`fileKey`, `brand`, `out`, and any
+   `fontReplacements`). Do not install the App again and do not create another Make scenario.
+3. Run **Figma Webhooks** by hand (dry run, then with dry run off) for the new file's webhook.
+4. Run **Figma Library Publish** with the new file key once, or wait for a real library publish in Figma.
+
+After either path, publishing that brand's library in Figma goes through Make into the router like every other file.
 
 The workflows run a standalone CLI that is built from this package without installing the monorepo:
 
@@ -239,6 +264,46 @@ flowchart LR
     webhooks -- creates missing webhooks --> assetsFile
     webhooks -- reads file keys --> config
 ```
+
+##### Make Bridge
+
+Make ([make.com][make], Celonis) sits outside this repository. It is the only hop between Figma's `LIBRARY_PUBLISH`
+webhooks and GitHub Actions. The scenario is not stored in Git; it lives in the Alma Career Make organization and is
+owned by whoever maintains the Spirit Figma automation (the same scenario that already forwarded icon publishes).
+
+###### In Make
+
+1. One scenario for every assets and tokens file (not one scenario per brand).
+2. A Webhooks → Custom webhook trigger. Its URL is `FIGMA_WEBHOOK_ENDPOINT` in the Spirit repository's `figma`
+   GitHub Actions environment. The Make Figma app (OAuth modules such as Watch File Updates) is not used for this
+   path.
+3. An HTTP (or GitHub) module that `POST`s a `repository_dispatch` to `alma-oss/spirit-design-system` with
+   `event_type: figma-library-publish` and `client_payload` `{ file_key, description }` taken from the Figma payload.
+4. Optional Make API-key auth on the Custom webhook must stay off for Figma. Figma sends a JSON `passcode`, not an
+   `x-make-apikey` header. That passcode is `FIGMA_WEBHOOK_PASSCODE` in the same `figma` environment; invent it once and
+   keep it aligned with the webhooks workflow.
+
+###### In Figma
+
+- Figma has no UI for these webhooks. They are created by `figma-webhooks.yaml` (or the assets exporter `webhooks` CLI)
+  through the Webhooks API. A file allows at most three webhooks; assets and every product tokens file each need one
+  `LIBRARY_PUBLISH` webhook aimed at the same Make URL.
+- Publishing the library (not only saving a variable) fires the event. Creating a webhook also sends a `PING` that Make
+  may forward as a dispatch.
+
+###### In GitHub
+
+| Secret / piece | Role |
+| -------------- | ---- |
+| `FIGMA_WEBHOOK_ENDPOINT` | Make Custom webhook URL |
+| `FIGMA_WEBHOOK_PASSCODE` | Shared with Figma when registering webhooks |
+| `FIGMA_ACCESS_TOKEN` | Reads files and manages webhooks (`webhooks:read` / `webhooks:write`) |
+| `GH_APP_*` | Discovers product repos and opens pull requests |
+| `figma-library-publish.yaml` | Router after Make's dispatch (or a manual run with a file key) |
+| `figma-webhooks.yaml` | Creates missing file webhooks; defaults to dry run; never deletes |
+
+To verify without waiting on designers: run Figma Library Publish by hand. That skips Make and exercises the same
+router and sync jobs.
 
 ##### Workflow
 
@@ -411,5 +476,6 @@ The same `fileKey` can appear for several brands, but a `fileKey`, `brand` and `
 - **Double quotes** will be removed.
 
 [alma-career]: https://github.com/lmc-eu
+[make]: https://www.make.com
 [supernova-studio]: https://github.com/Supernova-Studio
 [adr-019]: ../../docs/decisions/019-figma-library-publish-router.md
