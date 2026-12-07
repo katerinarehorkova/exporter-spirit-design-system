@@ -293,14 +293,14 @@ owned by whoever maintains the Spirit Figma automation (the same scenario that a
 
 ###### In GitHub
 
-| Secret / piece | Role |
-| -------------- | ---- |
-| `FIGMA_WEBHOOK_ENDPOINT` | Make Custom webhook URL |
-| `FIGMA_WEBHOOK_PASSCODE` | Shared with Figma when registering webhooks |
-| `FIGMA_ACCESS_TOKEN` | Reads files and manages webhooks (`webhooks:read` / `webhooks:write`) |
-| `GH_APP_*` | Discovers product repos and opens pull requests |
-| `figma-library-publish.yaml` | Router after Make's dispatch (or a manual run with a file key) |
-| `figma-webhooks.yaml` | Creates missing file webhooks; defaults to dry run; never deletes |
+| Secret / piece               | Role                                                                  |
+| ---------------------------- | --------------------------------------------------------------------- |
+| `FIGMA_WEBHOOK_ENDPOINT`     | Make Custom webhook URL                                               |
+| `FIGMA_WEBHOOK_PASSCODE`     | Shared with Figma when registering webhooks                           |
+| `FIGMA_ACCESS_TOKEN`         | Reads files and manages webhooks (`webhooks:read` / `webhooks:write`) |
+| `GH_APP_*`                   | Discovers product repos and opens pull requests                       |
+| `figma-library-publish.yaml` | Router after Make's dispatch (or a manual run with a file key)        |
+| `figma-webhooks.yaml`        | Creates missing file webhooks; defaults to dry run; never deletes     |
 
 To verify without waiting on designers: run Figma Library Publish by hand. That skips Make and exercises the same
 router and sync jobs.
