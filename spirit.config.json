@@ -45,7 +45,10 @@
         "fileKey": "wWlJBy7wRNeIH3Yc4eoeLM",
         "brand": "Prace",
         "out": "packages/design-tokens/src/prace.cz",
-        "fontReplacements": [{ "search": "'Prace Pro', sans-serif", "replace": "'sofia-pro', sans-serif" }]
+        "fontReplacements": [
+          { "search": "'Prace Pro', sans-serif", "replace": "'sofia-pro', sans-serif" },
+          { "search": "'Roboto Mono', monospace", "replace": "'Roboto Mono', monospace" }
+        ]
       },
       {
         "fileKey": "G8DqFyCFajZ9FcH1nyR6OH",
