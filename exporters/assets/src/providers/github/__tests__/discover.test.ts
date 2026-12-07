@@ -50,7 +50,7 @@ describe('discoverSyncTargets', () => {
     expect(result.include).toEqual([
       {
         base: 'main',
-        branch: 'chore/figma-icons-sync-spirit-design-system-packages-icons-src-svg',
+        branch: 'chore/figma-icons-sync-packages-icons-src-svg',
         brand: 'Spirit',
         commitMessage: 'chore(icons): sync Spirit icons from Figma',
         configFile: ROOT_CONFIG_FILE,
@@ -58,12 +58,12 @@ describe('discoverSyncTargets', () => {
         owner: 'alma-oss',
         ref: TEST_REF,
         repo: 'spirit-design-system',
-        slug: 'spirit-design-system-packages-icons-src-svg',
+        slug: 'packages-icons-src-svg',
         title: 'Chore(icons): Sync Spirit icons from Figma',
       },
       {
         base: 'main',
-        branch: 'chore/figma-icons-sync-spirit-design-system-libs-design-icons-jobs-cz-svg',
+        branch: 'chore/figma-icons-sync-libs-design-icons-jobs-cz-svg',
         brand: 'Jobs',
         commitMessage: 'chore(icons): sync Jobs icons from Figma',
         configFile: ROOT_CONFIG_FILE,
@@ -71,7 +71,7 @@ describe('discoverSyncTargets', () => {
         owner: 'alma-oss',
         ref: TEST_REF,
         repo: 'spirit-design-system',
-        slug: 'spirit-design-system-libs-design-icons-jobs-cz-svg',
+        slug: 'libs-design-icons-jobs-cz-svg',
         title: 'Chore(icons): Sync Jobs icons from Figma',
       },
     ]);
@@ -400,7 +400,7 @@ describe('discoverSyncTargets', () => {
     expect(result.include).toEqual([
       {
         base: 'main',
-        branch: 'chore/figma-icons-sync-platform-frontends-libs-design-icons-prace-cz-svg',
+        branch: 'chore/figma-icons-sync-libs-design-icons-prace-cz-svg',
         brand: 'Práce',
         commitMessage: 'chore(icons): sync Práce icons from Figma',
         configFile: ROOT_CONFIG_FILE,
@@ -408,12 +408,12 @@ describe('discoverSyncTargets', () => {
         owner: 'almacareer',
         ref: TEST_REF,
         repo: 'platform-frontends',
-        slug: 'platform-frontends-libs-design-icons-prace-cz-svg',
+        slug: 'libs-design-icons-prace-cz-svg',
         title: 'chore(icons): sync Práce icons from Figma',
       },
       {
         base: 'main',
-        branch: 'chore/figma-icons-sync-platform-frontends-libs-design-icons-jobs-cz-svg',
+        branch: 'chore/figma-icons-sync-libs-design-icons-jobs-cz-svg',
         brand: 'Jobs',
         commitMessage: 'chore(jobs-icons): sync icons from Figma',
         configFile: ROOT_CONFIG_FILE,
@@ -421,7 +421,7 @@ describe('discoverSyncTargets', () => {
         owner: 'almacareer',
         ref: TEST_REF,
         repo: 'platform-frontends',
-        slug: 'platform-frontends-libs-design-icons-jobs-cz-svg',
+        slug: 'libs-design-icons-jobs-cz-svg',
         title: 'chore(icons): sync Jobs icons from Figma',
       },
     ]);
@@ -651,12 +651,12 @@ describe('discoverPublishTargets', () => {
     expect(result.tokens.map(({ brand, branch, commitMessage }) => ({ brand, branch, commitMessage }))).toEqual([
       {
         brand: 'Spirit',
-        branch: 'chore/figma-tokens-sync-spirit-design-system-packages-design-tokens-src',
+        branch: 'chore/figma-tokens-sync-Spirit',
         commitMessage: 'chore(tokens): sync Spirit tokens from Figma',
       },
       {
         brand: 'Other',
-        branch: 'tokens/spirit-design-system-other-tokens',
+        branch: 'tokens/other-tokens',
         commitMessage: 'chore(tokens): sync Other tokens from Figma',
       },
     ]);

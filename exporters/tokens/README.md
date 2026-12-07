@@ -363,7 +363,7 @@ assets. A library publish of a file whose key matches a target syncs the generat
         "brand": "Spirit",
         "out": "packages/design-tokens/src",
         "fontReplacements": [{ "search": "Inter", "replace": "General Sans" }],
-        "branch": "chore/figma-tokens-sync-{slug}",
+        "branch": "chore/figma-tokens-sync-{brand}",
         "commitMessage": "chore(tokens): sync {brand} tokens from Figma",
         "pullRequestTitle": "chore(tokens): sync {brand} tokens from Figma"
       }

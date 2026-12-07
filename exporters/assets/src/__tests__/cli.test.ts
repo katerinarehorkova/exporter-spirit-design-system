@@ -278,7 +278,7 @@ describe('runCli', () => {
             assets: [
               {
                 base: 'main',
-                branch: 'chore/figma-icons-sync-spirit-design-system-packages-icons-src-svg',
+                branch: 'chore/figma-icons-sync-packages-icons-src-svg',
                 brand: 'Spirit',
                 commitMessage: 'chore(icons): sync Spirit icons from Figma',
                 configFile: 'spirit.config.json',
@@ -286,7 +286,7 @@ describe('runCli', () => {
                 owner: 'alma-oss',
                 ref: 'a'.repeat(40),
                 repo: 'spirit-design-system',
-                slug: 'spirit-design-system-packages-icons-src-svg',
+                slug: 'packages-icons-src-svg',
                 title: 'chore(icons): sync Spirit icons from Figma',
               },
             ],

@@ -28,7 +28,7 @@ describe('resolveDiscoverTargets', () => {
     ).toEqual([
       {
         base: 'main',
-        branch: 'chore/sync-repo-a-b',
+        branch: 'chore/sync-a-b',
         brand: 'Spirit',
         commitMessage: 'chore: sync Spirit',
         configFile: 'spirit.config.json',
@@ -37,7 +37,7 @@ describe('resolveDiscoverTargets', () => {
         owner: 'org',
         ref: 'a'.repeat(40),
         repo: 'repo',
-        slug: 'repo-a-b',
+        slug: 'a-b',
         title: 'Sync Spirit',
       },
     ]);

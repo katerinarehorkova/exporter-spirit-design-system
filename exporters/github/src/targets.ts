@@ -52,7 +52,7 @@ export const resolveDiscoverTargets = (
 
   try {
     resolvedTargets = targets.map((target) => {
-      const slug = toTargetSlug(`${repository.name}-${target.out}`);
+      const slug = toTargetSlug(target.out);
       const templates = resolveGitTemplates(
         section,
         target,
