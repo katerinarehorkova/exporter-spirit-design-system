@@ -7,8 +7,8 @@ import { externalizeDeps } from 'vite-plugin-externalize-deps';
 const buildConfigs: UserConfig[] = [
   {
     plugins: [
-      // The shared config package ships TypeScript sources, so it has to be bundled to stay loadable by plain Node.
-      externalizeDeps({ except: ['@alma-oss/spirit-exporter-config'] }),
+      // The shared package ships TypeScript sources, so it has to be bundled to stay loadable by plain Node.
+      externalizeDeps({ except: ['@alma-oss/spirit-exporter-shared'] }),
       dts({
         exclude: ['**/__tests__/**', '**/__fixtures__/**', '**/bin/**'],
         insertTypesEntry: true,

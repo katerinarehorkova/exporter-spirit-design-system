@@ -13,7 +13,7 @@ export const CHANGE_TYPES = {
   UPDATED: 'updated',
 } as const;
 
-export { CONFIG_MODULE_NAME, ROOT_CONFIG_FILE, ROOT_CONFIG_FILES } from '@alma-oss/spirit-exporter-config';
+export { CONFIG_MODULE_NAME, ROOT_CONFIG_FILE, ROOT_CONFIG_FILES } from '@alma-oss/spirit-exporter-shared/config';
 
 export const DISCOVERY_CONCURRENCY = 8;
 export const DISCOVERY_TARGET_LIMIT = 128;

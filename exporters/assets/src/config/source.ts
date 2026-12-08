@@ -1,1 +1,1 @@
-export { parseSpiritConfigSource } from '@alma-oss/spirit-exporter-config';
+export { parseSpiritConfigSource } from '@alma-oss/spirit-exporter-shared/config';

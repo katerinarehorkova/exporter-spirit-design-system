@@ -1,7 +1,7 @@
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 
-import { expectedRepositoryConfigPath, expectedRepositoryConfigPaths } from '@alma-oss/spirit-exporter-config';
+import { expectedRepositoryConfigPath, expectedRepositoryConfigPaths } from '@alma-oss/spirit-exporter-shared/config';
 
 import { ConfigError } from '../errors';
 

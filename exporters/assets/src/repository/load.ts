@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { loadSpiritConfig } from '@alma-oss/spirit-exporter-config';
+import { loadSpiritConfig } from '@alma-oss/spirit-exporter-shared/config';
 
 import { resolveConfig } from '../config/resolve';
 import { ConfigError } from '../errors';

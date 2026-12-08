@@ -5,7 +5,7 @@ import {
   parseSpiritConfigSource,
   ROOT_CONFIG_FILE,
   ROOT_CONFIG_FILES,
-} from '@alma-oss/spirit-exporter-config';
+} from '@alma-oss/spirit-exporter-shared/config';
 import { cosmiconfig } from 'cosmiconfig';
 
 import { ConfigError } from '../errors';

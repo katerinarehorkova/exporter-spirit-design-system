@@ -1,4 +1,4 @@
-export { ConfigError } from '@alma-oss/spirit-exporter-config';
+export { ConfigError } from '@alma-oss/spirit-exporter-shared/config';
 
 export class FigmaApiError extends Error {
   constructor(message: string, options?: ErrorOptions) {

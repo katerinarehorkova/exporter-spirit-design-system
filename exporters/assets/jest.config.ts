@@ -11,7 +11,7 @@ const config = {
     '\\.test\\.ts$',
   ],
   moduleNameMapper: {
-    '^@alma-oss/spirit-exporter-config$': '<rootDir>/../config/src/index.ts',
+    '^@alma-oss/spirit-exporter-shared/config$': '<rootDir>/../shared/src/config/index.ts',
     '^octokit$': '<rootDir>/src/__fixtures__/octokit.ts',
   },
   coverageThreshold: {
