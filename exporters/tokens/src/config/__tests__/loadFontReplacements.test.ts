@@ -4,11 +4,11 @@ import path from 'node:path';
 
 import { loadFontReplacements } from '../loadFontReplacements';
 
-const targetWithReplacements = (fontReplacements: unknown, fileKey = 'file-a') => ({
+const targetWithReplacements = (replacements: unknown, fileKey = 'file-a') => ({
   fileKey,
   brand: 'Spirit',
   out: 'tokens',
-  fontReplacements,
+  font: { replacements },
 });
 
 describe('loadFontReplacements', () => {
@@ -44,14 +44,14 @@ describe('loadFontReplacements', () => {
 
   it('should read ordered font replacements from a tokens target', async () => {
     const configPath = path.join(temporaryDirectory, 'spirit.config.json');
-    const fontReplacements = [
+    const replacements = [
       { search: 'Inter', replace: 'General Sans' },
       { search: "'Roboto Mono', sans-serif", replace: "'Roboto Mono', monospace" },
     ];
 
-    await writeFile(configPath, JSON.stringify({ tokens: { targets: [targetWithReplacements(fontReplacements)] } }));
+    await writeFile(configPath, JSON.stringify({ tokens: { targets: [targetWithReplacements(replacements)] } }));
 
-    await expect(loadFontReplacements(configPath)).resolves.toEqual(fontReplacements);
+    await expect(loadFontReplacements(configPath)).resolves.toEqual(replacements);
   });
 
   it('should concatenate replacements from every target that defines them', async () => {
@@ -138,9 +138,11 @@ describe('loadFontReplacements', () => {
         fileKey: 'file-a',
         brand: 'Spirit',
         out: 'tokens',
-        fontReplacements: [
-          { search: 'Inter', replace: 'General Sans' },
-        ],
+        font: {
+          replacements: [
+            { search: 'Inter', replace: 'General Sans' },
+          ],
+        },
       },
     ],
   },
@@ -159,7 +161,7 @@ describe('loadFontReplacements', () => {
     await expect(loadFontReplacements(configPath)).rejects.toThrow(/tokens\.targets" must be an array/);
   });
 
-  it('should throw when a target fontReplacements has an invalid shape', async () => {
+  it('should throw when a target font.replacements has an invalid shape', async () => {
     const configPath = path.join(temporaryDirectory, 'spirit.config.json');
 
     await writeFile(
@@ -167,19 +169,34 @@ describe('loadFontReplacements', () => {
       JSON.stringify({ tokens: { targets: [targetWithReplacements([{ search: 'Inter' }])] } }),
     );
 
-    await expect(loadFontReplacements(configPath)).rejects.toThrow(/tokens\.targets\[0\]\.fontReplacements/);
+    await expect(loadFontReplacements(configPath)).rejects.toThrow(/tokens\.targets\[0\]\.font\.replacements/);
+  });
+
+  it('should throw when a target font is not an object', async () => {
+    const configPath = path.join(temporaryDirectory, 'spirit.config.json');
+
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        tokens: {
+          targets: [{ fileKey: 'file-a', brand: 'Spirit', out: 'tokens', font: [] }],
+        },
+      }),
+    );
+
+    await expect(loadFontReplacements(configPath)).rejects.toThrow(/tokens\.targets\[0\]\.font" must be an object/);
   });
 
   it('should not validate the search pattern when the replacement is empty', async () => {
     const configPath = path.join(temporaryDirectory, 'spirit.config.json');
-    const fontReplacements = [
+    const replacements = [
       { search: '(', replace: '' },
       { search: 'Inter', replace: 'Sans' },
     ];
 
-    await writeFile(configPath, JSON.stringify({ tokens: { targets: [targetWithReplacements(fontReplacements)] } }));
+    await writeFile(configPath, JSON.stringify({ tokens: { targets: [targetWithReplacements(replacements)] } }));
 
-    await expect(loadFontReplacements(configPath)).resolves.toEqual(fontReplacements);
+    await expect(loadFontReplacements(configPath)).resolves.toEqual(replacements);
   });
 
   it('should throw when a search is not a valid regular expression', async () => {
@@ -200,7 +217,7 @@ describe('loadFontReplacements', () => {
     );
 
     await expect(loadFontReplacements(configPath)).rejects.toThrow(
-      /targets\[0\]\.fontReplacements\[1\]\.search.*regular expression/,
+      /targets\[0\]\.font\.replacements\[1\]\.search.*regular expression/,
     );
   });
 

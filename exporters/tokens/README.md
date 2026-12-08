@@ -221,7 +221,9 @@ outputs. Use a single root Spirit config: `spirit.config.json` takes precedence 
         "fileKey": "BXRF3VABXQm2TGkL0nwS4i",
         "brand": "Spirit",
         "out": "packages/design-tokens/src",
-        "fontReplacements": [{ "search": "'Roboto Mono', sans-serif", "replace": "'Roboto Mono', monospace" }]
+        "font": {
+          "replacements": [{ "search": "'Roboto Mono', sans-serif", "replace": "'Roboto Mono', monospace" }]
+        }
       }
     ]
   }

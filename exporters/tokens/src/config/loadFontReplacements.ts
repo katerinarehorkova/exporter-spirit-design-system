@@ -1,4 +1,4 @@
-import { ConfigError, loadSpiritConfig, type LoadSpiritConfigOptions } from '@alma-oss/spirit-exporter-config';
+import { ConfigError, loadSpiritConfig, type LoadSpiritConfigOptions } from '@alma-oss/spirit-exporter-shared/config';
 
 import type { FontReplacement } from '../core/types';
 
@@ -57,11 +57,19 @@ const readTargetFontReplacements = (
     throw new ConfigError(`Spirit config at ${configPath}: "${label}" must be an object.`);
   }
 
-  if (target.fontReplacements === undefined) {
+  if (target.font === undefined) {
     return undefined;
   }
 
-  return parseFontReplacements(target.fontReplacements, configPath, `${label}.fontReplacements`);
+  if (!isRecord(target.font)) {
+    throw new ConfigError(`Spirit config at ${configPath}: "${label}.font" must be an object.`);
+  }
+
+  if (target.font.replacements === undefined) {
+    return undefined;
+  }
+
+  return parseFontReplacements(target.font.replacements, configPath, `${label}.font.replacements`);
 };
 
 /**
@@ -110,7 +118,7 @@ export const readFontReplacements = (config: unknown, configPath: string, fileKe
 };
 
 /**
- * Reads `tokens.targets[].fontReplacements` from the root Spirit config via the shared exporter config loader.
+ * Reads `tokens.targets[].font.replacements` from the root Spirit config via the shared exporter config loader.
  * Missing config or missing key yields an empty list so font names stay as they are in the source.
  *
  * @param configPath - Optional path to a Spirit config file.
