@@ -15,7 +15,7 @@ describe('loadSpiritConfig', () => {
   let temporaryDirectory: string;
 
   beforeEach(async () => {
-    temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'spirit-exporter-config-'));
+    temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'spirit-exporter-shared-'));
   });
 
   afterEach(async () => {
