@@ -144,7 +144,7 @@ What the REST API can export is narrower than what the scopes allow:
 
 The `export:figma` script runs the adapter from Node.js and writes the generated files to `.build-figma/`. With
 `--target <out>` it reads the `tokens.targets` entry with that output directory from the root Spirit config and uses its
-`fileKey` and `fontReplacements`. With a plain `<fileKey>` the file is exported as is, so the font names from the Figma
+`fileKey` and `font.replacements`. With a plain `<fileKey>` the file is exported as is, so the font names from the Figma
 file are kept.
 
 The `fileKey` is the part of the Figma file URL after `/design/`. The token is read from `FIGMA_ACCESS_TOKEN`, either
