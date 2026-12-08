@@ -40,7 +40,6 @@ export default {
         'web-react',
         // Use when committing changes/additions/removals to exact exporter
         'exporter-assets',
-        'exporter-github',
         'exporter-shared',
         'exporter-tokens',
         // Use when committing changes/additions/removals to exact config

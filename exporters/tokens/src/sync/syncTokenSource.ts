@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { assertContainedInRoot, assertNoSymlinkComponents } from '@alma-oss/spirit-exporter-github';
+import { assertContainedInRoot, assertNoSymlinkComponents } from '@alma-oss/spirit-exporter-shared/github';
 
 import type { TokenTarget } from '../config/loadTokenTargets';
 import type { TokenCollection } from '../core/types';

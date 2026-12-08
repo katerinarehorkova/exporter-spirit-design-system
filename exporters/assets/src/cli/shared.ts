@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 
-import { assertFlagsHaveValues, readOption, resolvePublishNotes } from '@alma-oss/spirit-exporter-github';
+import { assertFlagsHaveValues, readOption, resolvePublishNotes } from '@alma-oss/spirit-exporter-shared/github';
 import sade from 'sade';
 
 import packageJson from '../../package.json';

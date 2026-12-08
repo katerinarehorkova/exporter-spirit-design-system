@@ -1,4 +1,4 @@
-import { hasDisjointOutputPaths } from '@alma-oss/spirit-exporter-shared/config';
+import { hasDisjointOutputPaths } from '../config';
 
 import { DISCOVERY_TARGET_LIMIT } from './constants';
 import { ConfigError } from './errors';

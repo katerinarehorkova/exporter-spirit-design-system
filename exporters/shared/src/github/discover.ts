@@ -1,4 +1,4 @@
-import { parseSpiritConfigSource } from '@alma-oss/spirit-exporter-shared/config';
+import { parseSpiritConfigSource } from '../config';
 
 import { createGitHubApp, listAppRepositories, type GitHubAppLike, type ListedRepository } from './app';
 import { DISCOVERY_CONCURRENCY } from './constants';

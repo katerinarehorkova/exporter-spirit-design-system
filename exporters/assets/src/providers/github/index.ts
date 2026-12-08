@@ -8,7 +8,7 @@ export {
   type GitHubAppLike,
   type ListedRepository,
   type ReadConfigFile,
-} from '@alma-oss/spirit-exporter-github';
+} from '@alma-oss/spirit-exporter-shared/github';
 export {
   discoverFileKeys,
   discoverPublishTargets,

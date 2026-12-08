@@ -4,4 +4,4 @@ export {
   assertNoSymlinkComponents,
   isContainedInRoot,
   toTargetSlug,
-} from '@alma-oss/spirit-exporter-github';
+} from '@alma-oss/spirit-exporter-shared/github';

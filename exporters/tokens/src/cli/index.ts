@@ -10,7 +10,7 @@ import {
   resolvePublishNotes,
   runDeliver,
   type DeliverCliDependencies,
-} from '@alma-oss/spirit-exporter-github';
+} from '@alma-oss/spirit-exporter-shared/github';
 import sade from 'sade';
 
 import packageJson from '../../package.json';

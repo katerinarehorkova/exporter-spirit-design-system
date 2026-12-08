@@ -16,7 +16,7 @@ export type ReadConfigFile = (repository: ListedRepository) => Promise<Repositor
 const requestHeaders = (repository: ListedRepository, accept: string): Record<string, string> => ({
   Accept: accept,
   Authorization: `Bearer ${repository.token}`,
-  'User-Agent': 'spirit-exporter-github',
+  'User-Agent': 'spirit-exporter-shared',
   'X-GitHub-Api-Version': GITHUB_API_VERSION,
 });
 

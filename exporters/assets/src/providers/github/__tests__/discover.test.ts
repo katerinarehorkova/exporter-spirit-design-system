@@ -3,7 +3,7 @@ import {
   listAppRepositories,
   type GitHubAppLike,
   type ListedRepository,
-} from '@alma-oss/spirit-exporter-github';
+} from '@alma-oss/spirit-exporter-shared/github';
 
 import { ROOT_CONFIG_FILE } from '../../../constants';
 import { discoverFileKeys, discoverPublishTargets, discoverSyncTargets } from '../discover';

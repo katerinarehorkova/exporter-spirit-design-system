@@ -1,1 +1,1 @@
-export { assertRelativeOutputPath } from '@alma-oss/spirit-exporter-github';
+export { assertRelativeOutputPath } from '@alma-oss/spirit-exporter-shared/github';

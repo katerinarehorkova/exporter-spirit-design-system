@@ -3,7 +3,7 @@ import {
   DELIVER_FLAGS_REQUIRING_VALUE,
   runDeliver,
   type DeliverCliDependencies,
-} from '@alma-oss/spirit-exporter-github';
+} from '@alma-oss/spirit-exporter-shared/github';
 
 import type { createBaseProgram } from './shared';
 

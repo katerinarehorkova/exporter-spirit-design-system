@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const workflowsDirectory = path.resolve(import.meta.dirname, '../../../../.github/workflows');
+const workflowsDirectory = path.resolve(import.meta.dirname, '../../../../../.github/workflows');
 const readWorkflow = (name: string): Promise<string> => readFile(path.join(workflowsDirectory, name), 'utf8');
 
 const SYNC_WORKFLOWS = [

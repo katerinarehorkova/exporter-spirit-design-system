@@ -66,7 +66,7 @@ const createHeaders = (token: string): Record<string, string> => ({
   Accept: 'application/vnd.github+json',
   Authorization: `Bearer ${token}`,
   'Content-Type': 'application/json',
-  'User-Agent': 'spirit-exporter-github',
+  'User-Agent': 'spirit-exporter-shared',
   'X-GitHub-Api-Version': GITHUB_API_VERSION,
 });
 

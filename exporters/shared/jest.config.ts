@@ -2,6 +2,10 @@
 
 const config = {
   preset: 'jest-config-spirit/node',
+  coveragePathIgnorePatterns: ['<rootDir>/node_modules/', '__fixtures__', 'constants.ts', '__tests__', '\\.test\\.ts$'],
+  moduleNameMapper: {
+    '^octokit$': '<rootDir>/src/github/__fixtures__/octokit.ts',
+  },
   coverageThreshold: {
     global: {
       branches: 75,

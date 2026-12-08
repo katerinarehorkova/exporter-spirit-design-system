@@ -19,7 +19,7 @@ export {
   DISCOVERY_CONCURRENCY,
   DISCOVERY_TARGET_LIMIT,
   GIT_TEMPLATE_PLACEHOLDERS,
-} from '@alma-oss/spirit-exporter-github';
+} from '@alma-oss/spirit-exporter-shared/github';
 
 export const SVG_EXTENSION = '.svg';
 

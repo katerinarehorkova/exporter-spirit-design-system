@@ -54,7 +54,7 @@ describe('assertRelativeOutputPath', () => {
 
 describe('assertNoSymlinkComponents', () => {
   it('should reject a symlinked path component', async () => {
-    const repositoryRoot = await mkdtemp(path.join(os.tmpdir(), 'spirit-exporter-github-symlink-'));
+    const repositoryRoot = await mkdtemp(path.join(os.tmpdir(), 'spirit-exporter-shared-symlink-'));
 
     try {
       await mkdir(path.join(repositoryRoot, 'real'));
@@ -69,7 +69,7 @@ describe('assertNoSymlinkComponents', () => {
   });
 
   it('should rethrow unexpected file system errors', async () => {
-    const repositoryRoot = await mkdtemp(path.join(os.tmpdir(), 'spirit-exporter-github-error-'));
+    const repositoryRoot = await mkdtemp(path.join(os.tmpdir(), 'spirit-exporter-shared-error-'));
 
     try {
       await writeFile(path.join(repositoryRoot, 'file'), '');

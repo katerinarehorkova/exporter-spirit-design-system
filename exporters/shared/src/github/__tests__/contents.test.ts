@@ -32,7 +32,7 @@ describe('readRepositoryConfigFile', () => {
           headers: {
             Accept: 'application/vnd.github+json',
             Authorization: 'Bearer token',
-            'User-Agent': 'spirit-exporter-github',
+            'User-Agent': 'spirit-exporter-shared',
             'X-GitHub-Api-Version': GITHUB_API_VERSION,
           },
         }),
@@ -43,7 +43,7 @@ describe('readRepositoryConfigFile', () => {
           headers: {
             Accept: 'application/vnd.github.raw',
             Authorization: 'Bearer token',
-            'User-Agent': 'spirit-exporter-github',
+            'User-Agent': 'spirit-exporter-shared',
             'X-GitHub-Api-Version': GITHUB_API_VERSION,
           },
         }),

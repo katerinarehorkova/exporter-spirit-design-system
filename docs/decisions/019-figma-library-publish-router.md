@@ -24,7 +24,7 @@ each tokens file needs a webhook of its own. A new product must not need a chang
   its prepared CLI, syncs inside a sparse checkout, and delivers its own updating pull request. A failure in one does not
   block the other.
 - GitHub App discovery, templates, delivery, publish notes, and webhook handling live in the private
-  `@alma-oss/spirit-exporter-github` package. The assets and tokens exporters share it, and their pull requests are
+  `@alma-oss/spirit-exporter-shared/github` module. The assets and tokens exporters share it, and their pull requests are
   delivered by the same code.
 - A manually triggered `figma-webhooks.yaml` collects every configured file key and creates the missing library publish
   webhooks. It defaults to a dry run, never deletes a webhook, and only reactivates a paused webhook that already matches

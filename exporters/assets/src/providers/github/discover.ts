@@ -7,7 +7,7 @@ import {
   type DiscoverRepositoriesOptions,
   type DiscoverTarget,
   type RepositoryInspection,
-} from '@alma-oss/spirit-exporter-github';
+} from '@alma-oss/spirit-exporter-shared/github';
 import { hasDisjointOutputPaths, parseTokenTargets } from '@alma-oss/spirit-exporter-shared/config';
 
 import { ConfigError } from '../../errors';

@@ -1,6 +1,6 @@
 import { appendFile } from 'node:fs/promises';
 
-import { ensureLibraryPublishWebhooks, formatGitHubActionsOutput, readOption } from '@alma-oss/spirit-exporter-github';
+import { ensureLibraryPublishWebhooks, formatGitHubActionsOutput, readOption } from '@alma-oss/spirit-exporter-shared/github';
 
 import {
   createBaseProgram,
