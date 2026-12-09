@@ -10,6 +10,9 @@
     ]
   },
   "tokens": {
+    "branch": "feature/figma-tokens-sync-{brand}",
+    "commitMessage": "chore(tokens): sync {brand} tokens from Figma #UPDATE",
+    "pullRequestTitle": "chore(tokens): Sync {brand} tokens from Figma",
     "targets": [
       {
         "fileKey": "BXRF3VABXQm2TGkL0nwS4i",
@@ -17,6 +20,36 @@
         "out": "packages/design-tokens/src",
         "font": {
           "replacements": [{ "search": "'Roboto Mono', sans-serif", "replace": "'Roboto Mono', monospace" }]
+        }
+      },
+      {
+        "fileKey": "QhASenvFNloKPoeOXWy2xQ",
+        "brand": "Jobs",
+        "out": "packages/design-tokens/jobs.cz",
+        "font": {
+          "replacements": [
+            { "search": "'Neue Kabel', sans-serif", "replace": "'neue-kabel', sans-serif" },
+            { "search": "'Roboto Mono', monospace", "replace": "monospace" }
+          ]
+        }
+      },
+      {
+        "fileKey": "wWlJBy7wRNeIH3Yc4eoeLM",
+        "brand": "Prace",
+        "out": "packages/design-tokens/prace.cz",
+        "font": {
+          "replacements": [
+            { "search": "'Prace Pro', sans-serif", "replace": "'sofia-pro', sans-serif" },
+            { "search": "'Roboto Mono', monospace", "replace": "monospace" }
+          ]
+        }
+      },
+      {
+        "fileKey": "G8DqFyCFajZ9FcH1nyR6OH",
+        "brand": "CV Online",
+        "out": "packages/design-tokens/cvonline.lt",
+        "font": {
+          "replacements": [{ "search": "'Roboto Mono', monospace", "replace": "monospace" }]
         }
       }
     ]
