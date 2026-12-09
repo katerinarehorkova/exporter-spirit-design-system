@@ -1,6 +1,10 @@
 import path from 'node:path';
 
-import { assertContainedInRoot, assertNoSymlinkComponents } from '@alma-oss/spirit-exporter-shared/github';
+import {
+  assertContainedInRoot,
+  assertNoSymlinkComponents,
+  assertRelativeOutputPath,
+} from '@alma-oss/spirit-exporter-shared/github';
 
 import type { TokenTarget } from '../config/loadTokenTargets';
 import type { TokenCollection } from '../core/types';
@@ -41,6 +45,7 @@ export const syncTokenSource = async ({
   const outputDirectory = path.resolve(root, source.out);
 
   assertContainedInRoot(outputDirectory, root, 'Token target "out"');
+  assertRelativeOutputPath(source.out);
   await assertNoSymlinkComponents(root, outputDirectory);
 
   const collection = await fetchTokens({ fileKey: source.fileKey });

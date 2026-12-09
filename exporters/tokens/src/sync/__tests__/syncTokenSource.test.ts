@@ -77,6 +77,17 @@ describe('syncTokenSource', () => {
     await expect(readFile(path.join(root, 'tokens/out/stale-directory'), 'utf8')).rejects.toThrow();
   });
 
+  it('should refuse a Git metadata directory as out before fetching or writing', async () => {
+    await mkdir(path.join(root, '.git'), { recursive: true });
+    await writeFile(path.join(root, '.git/HEAD'), 'ref: refs/heads/main');
+
+    await expect(
+      syncTokenSource({ source: { ...source, out: '.GIT' }, repositoryRoot: root, fetchTokens }),
+    ).rejects.toThrow('Git metadata');
+    expect(fetchTokens).not.toHaveBeenCalled();
+    await expect(readFile(path.join(root, '.git/HEAD'), 'utf8')).resolves.toBe('ref: refs/heads/main');
+  });
+
   it('should apply the font replacements of the source', async () => {
     await syncTokenSource({
       source: { ...source, fontReplacements: [{ search: 'a', replace: 'b' }] },

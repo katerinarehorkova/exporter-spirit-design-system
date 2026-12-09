@@ -221,6 +221,19 @@ describe('runTokensCli', () => {
     await expect(run(resolved)).rejects.toThrow(message);
   });
 
+  it.each([
+    [['sync', '--repository-root', '{root}', '--target', 'tokens/other'], 'Unknown option "target" for sync.'],
+    [['sync', '--repository-root', '{root}', '--fileKey-typo', 'file-b'], 'Unknown option "fileKey-typo" for sync.'],
+    [['sync', 'tokens/other', '--repository-root', '{root}'], 'Unexpected argument "tokens/other" for sync.'],
+  ])('should reject %j without fetching or writing anything', async (argv, message) => {
+    const resolved = argv.map((argument) => (argument === '{root}' ? root : argument));
+
+    await expect(run(resolved)).rejects.toThrow(message);
+    expect(fetchTokens).not.toHaveBeenCalled();
+    await expect(readFile(path.join(root, 'tokens/spirit/scss/@tokens.scss'), 'utf8')).rejects.toThrow();
+    await expect(readFile(path.join(root, 'tokens/other/scss/@tokens.scss'), 'utf8')).rejects.toThrow();
+  });
+
   it('should deliver through the shared delivery', async () => {
     const deliver = jest.fn().mockResolvedValue({ changed: true });
 

@@ -36,6 +36,27 @@ interface SyncCliOptions {
   [option: string]: string | boolean | undefined;
 }
 
+// Every key `sync` reads, in both spellings sade reports, plus the built-in help and version flags.
+const SYNC_OPTION_KEYS = new Set([
+  '_',
+  'c',
+  'config',
+  'repository-root',
+  'repositoryRoot',
+  'file-key',
+  'fileKey',
+  'brand',
+  'out',
+  'publish-notes-path',
+  'publishNotesPath',
+  'body-path',
+  'bodyPath',
+  'h',
+  'help',
+  'v',
+  'version',
+]);
+
 const SYNC_FLAGS_REQUIRING_VALUE = [
   '-c',
   '--config',
@@ -77,7 +98,29 @@ const selectTargets = (targets: TokenTarget[], fileKey?: string, brand?: string,
   return matched;
 };
 
+/**
+ * Fails on a flag or positional argument `sync` does not know, so a mistyped selector cannot widen the run to every
+ * target.
+ *
+ * @param opts - Parsed `sync` options.
+ */
+const assertKnownSyncOptions = (opts: SyncCliOptions): void => {
+  const unknownFlag = Object.keys(opts).find((key) => !SYNC_OPTION_KEYS.has(key));
+
+  if (unknownFlag) {
+    throw new ConfigError(`Unknown option "${unknownFlag}" for sync.`);
+  }
+
+  const positionals = (opts as { _?: unknown })._;
+
+  if (Array.isArray(positionals) && positionals.length > 0) {
+    throw new ConfigError(`Unexpected argument "${positionals[0]}" for sync.`);
+  }
+};
+
 const runSync = async (opts: SyncCliOptions, options: TokensCliDependencies, log: (message: string) => void) => {
+  assertKnownSyncOptions(opts);
+
   const repositoryRoot = readOption(opts, 'repositoryRoot', 'repository-root');
 
   if (!repositoryRoot) {

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -42,4 +42,14 @@ describe('mirrorFiles', () => {
       expect(existsSync(path.join(root, 'escaped.scss'))).toBe(false);
     },
   );
+
+  it('should keep the generated file when a theme directory is renamed only by case', async () => {
+    await mkdir(path.join(out, 'Light'), { recursive: true });
+    await writeFile(path.join(out, 'Light/theme.scss'), 'a');
+
+    const changes = await mirrorFiles(out, new Map([['light/theme.scss', 'a']]));
+
+    await expect(readFile(path.join(out, 'light/theme.scss'), 'utf8')).resolves.toBe('a');
+    expect(changes.map(({ type }) => type).sort()).toEqual(['added', 'deleted']);
+  });
 });

@@ -74,17 +74,8 @@ export const mirrorFiles = async (out: string, files: Map<string, string>): Prom
   const existing = await listFiles(out);
   const expected = new Set([...files.keys()].map((relative) => path.join(out, relative)));
 
-  for (const [relative, content] of files) {
-    const target = path.join(out, relative);
-    const current = await readIfExists(target);
-
-    if (current !== content) {
-      await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, content);
-      changes.push({ file: target, type: current === undefined ? 'added' : 'updated' });
-    }
-  }
-
+  // Prune before writing: on a case-insensitive filesystem a case-only rename (`Light` → `light`) addresses the same
+  // file, so pruning the old spelling after the write would delete the new file.
   for (const file of existing.files.filter((candidate) => !expected.has(candidate))) {
     await unlink(file);
     changes.push({ file, type: 'deleted' });
@@ -100,6 +91,17 @@ export const mirrorFiles = async (out: string, files: Map<string, string>): Prom
 
   for (const directory of emptied) {
     await rmdir(directory);
+  }
+
+  for (const [relative, content] of files) {
+    const target = path.join(out, relative);
+    const current = await readIfExists(target);
+
+    if (current !== content) {
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, content);
+      changes.push({ file: target, type: current === undefined ? 'added' : 'updated' });
+    }
   }
 
   return changes.sort((first, second) => first.file.localeCompare(second.file));
