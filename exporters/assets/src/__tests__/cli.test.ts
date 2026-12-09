@@ -258,15 +258,20 @@ describe('runCli', () => {
     const originalPrivateKey = process.env.GH_APP_PRIVATE_KEY;
     const originalDispatch = process.env.DISPATCH_FILE_KEY;
     const originalOutput = process.env.GITHUB_OUTPUT;
+    const originalSummary = process.env.GITHUB_STEP_SUMMARY;
+    const originalEvent = process.env.GITHUB_EVENT_NAME;
     const outputPath = path.join(os.tmpdir(), `spirit-assets-output-${Date.now()}`);
     const messages: string[] = [];
     const errors: string[] = [];
     let written = '';
+    let summary = '';
 
     process.env.GH_APP_CLIENT_ID = 'client';
     process.env.GH_APP_PRIVATE_KEY = 'key';
     process.env.DISPATCH_FILE_KEY = 'dispatch-key';
     process.env.GITHUB_OUTPUT = outputPath;
+    process.env.GITHUB_STEP_SUMMARY = '/tmp/discover-summary.md';
+    process.env.GITHUB_EVENT_NAME = 'workflow_dispatch';
 
     try {
       await runCli(['discover'], {
@@ -297,6 +302,9 @@ describe('runCli', () => {
         writeOutput: async (_path, contents) => {
           written = contents;
         },
+        writeSummary: async (_path, contents) => {
+          summary = contents;
+        },
       });
 
       expect(written).toContain('has-assets=true');
@@ -304,11 +312,18 @@ describe('runCli', () => {
       expect(written).toContain(`"ref":"${'a'.repeat(40)}"`);
       expect(messages).toEqual([]);
       expect(errors).toEqual(['skipped', 'Discovered 1 asset and 0 token sync target(s).']);
+      expect(summary).toContain('| Asset targets | 1 |');
+      expect(summary).toContain('| Token targets | 0 |');
+      expect(summary).toContain('Tokens sync skipped; assets sync will run.');
+      expect(summary).not.toContain('alma-oss');
+      expect(summary).not.toContain('dispatch-key');
     } finally {
       process.env.GH_APP_CLIENT_ID = originalClientId;
       process.env.GH_APP_PRIVATE_KEY = originalPrivateKey;
       process.env.DISPATCH_FILE_KEY = originalDispatch;
       process.env.GITHUB_OUTPUT = originalOutput;
+      process.env.GITHUB_STEP_SUMMARY = originalSummary;
+      process.env.GITHUB_EVENT_NAME = originalEvent;
     }
   });
 

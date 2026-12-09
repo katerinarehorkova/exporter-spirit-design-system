@@ -4,8 +4,10 @@ import path from 'node:path';
 import { ConfigError } from '@alma-oss/spirit-exporter-shared/config';
 import {
   addDeliverOptions,
+  appendGitHubStepSummary,
   assertFlagsHaveValues,
   DELIVER_FLAGS_REQUIRING_VALUE,
+  formatSyncStepSummary,
   readOption,
   resolvePublishNotes,
   runDeliver,
@@ -153,6 +155,8 @@ const runSync = async (opts: SyncCliOptions, options: TokensCliDependencies, log
     log('No token targets to sync.');
   }
 
+  const summaryLines: string[] = [];
+
   for (const target of targets) {
     // Publish notes are per Figma file, so they are resolved for each target
     const notes =
@@ -180,8 +184,11 @@ const runSync = async (opts: SyncCliOptions, options: TokensCliDependencies, log
     }
 
     log(`${target.brand}: generated ${generated} token files in ${target.out} (${changes.length} changed)`);
+    // Counts only: brand and out are masked on the public orchestrator.
+    summaryLines.push(`Generated ${generated} token files (${changes.length} changed)`);
   }
 
+  await appendGitHubStepSummary(formatSyncStepSummary({ kind: 'tokens', lines: summaryLines }), options.writeSummary);
   warnings.forEach((warning) => log(`warning: ${warning}`));
 };
 

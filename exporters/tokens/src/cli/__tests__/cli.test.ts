@@ -258,6 +258,29 @@ describe('runTokensCli', () => {
     expect(messages).toEqual(['Token changes delivered.']);
   });
 
+  it('should report the pull request number after delivery', async () => {
+    const deliver = jest.fn().mockResolvedValue({ changed: true, pullRequestNumber: 9 });
+
+    await run(
+      [
+        'deliver',
+        '--app-slug=app',
+        '--base=main',
+        '--body-path=body.md',
+        '--branch=chore/sync',
+        '--commit-message=chore: sync',
+        '--out=tokens',
+        '--owner=org',
+        '--repo=repo',
+        `--repository-root=${root}`,
+        '--title=Sync',
+      ],
+      { deliver, githubToken: 'gh-token' },
+    );
+
+    expect(messages).toEqual(['Token changes delivered (pull request #9).']);
+  });
+
   it('should print help without running a command', async () => {
     await run(['--help']);
 

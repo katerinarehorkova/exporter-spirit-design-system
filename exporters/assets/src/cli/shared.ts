@@ -1,6 +1,12 @@
 import { writeFile } from 'node:fs/promises';
 
-import { assertFlagsHaveValues, readOption, resolvePublishNotes } from '@alma-oss/spirit-exporter-shared/github';
+import {
+  appendGitHubStepSummary,
+  assertFlagsHaveValues,
+  formatSyncStepSummary,
+  readOption,
+  resolvePublishNotes,
+} from '@alma-oss/spirit-exporter-shared/github';
 import sade from 'sade';
 
 import packageJson from '../../package.json';
@@ -24,6 +30,7 @@ export interface SyncCliDependencies {
   sync?: typeof syncAssets;
   token?: string;
   writeFile?: (path: string, contents: string) => Promise<void>;
+  writeSummary?: (path: string, contents: string) => Promise<void>;
 }
 
 export type LoadSyncConfig = (
@@ -40,16 +47,31 @@ export const SYNC_FLAGS_REQUIRING_VALUE = [
   '--publish-notes-path',
 ] as const;
 
-const printResult = (result: SyncResult, log: (message: string) => void): void => {
-  result.targets.forEach((target) => {
-    const added = target.changes.filter(({ type }) => type === 'added').length;
-    const updated = target.changes.filter(({ type }) => type === 'updated').length;
-    const deleted = target.changes.filter(({ type }) => type === 'deleted').length;
+const summarizeTarget = (target: SyncResult['targets'][number]): { log: string; summary: string } => {
+  const added = target.changes.filter(({ type }) => type === 'added').length;
+  const updated = target.changes.filter(({ type }) => type === 'updated').length;
+  const deleted = target.changes.filter(({ type }) => type === 'deleted').length;
+  const counts = `${added} added, ${updated} updated, ${deleted} deleted`;
 
-    log(
-      `${target.brand}: exported ${target.exported} assets to ${target.out} (${added} added, ${updated} updated, ${deleted} deleted)`,
-    );
-  });
+  return {
+    log: `${target.brand}: exported ${target.exported} assets to ${target.out} (${counts})`,
+    // Counts only: brand and out are masked on the public orchestrator.
+    summary: `Exported ${target.exported} assets (${counts})`,
+  };
+};
+
+const printResult = async (
+  result: SyncResult,
+  log: (message: string) => void,
+  writeSummary?: (path: string, contents: string) => Promise<void>,
+): Promise<void> => {
+  const summaries = result.targets.map(summarizeTarget);
+
+  summaries.forEach(({ log: message }) => log(message));
+  await appendGitHubStepSummary(
+    formatSyncStepSummary({ kind: 'assets', lines: summaries.map(({ summary }) => summary) }),
+    writeSummary,
+  );
 };
 
 export const createBaseProgram = () =>
@@ -104,7 +126,7 @@ export const registerSyncCommand = (
         token: options.token ?? process.env.FIGMA_ACCESS_TOKEN ?? '',
       });
 
-      printResult(result, options.log);
+      await printResult(result, options.log, options.writeSummary);
     });
 
 export const runCliProgram = async (

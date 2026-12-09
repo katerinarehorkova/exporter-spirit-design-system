@@ -1,7 +1,9 @@
 import { appendFile } from 'node:fs/promises';
 
 import {
+  appendGitHubStepSummary,
   ensureLibraryPublishWebhooks,
+  formatDiscoverStepSummary,
   formatGitHubActionsOutput,
   readOption,
 } from '@alma-oss/spirit-exporter-shared/github';
@@ -112,6 +114,16 @@ const createProgram = (options: CliOptions, log: (message: string) => void, logE
       } else {
         log(JSON.stringify(result));
       }
+
+      await appendGitHubStepSummary(
+        formatDiscoverStepSummary({
+          assetCount: result.assets.length,
+          eventName: process.env.GITHUB_EVENT_NAME,
+          hasFileKeyFilter: Boolean(fileKey?.trim()),
+          tokenCount: result.tokens.length,
+        }),
+        options.writeSummary,
+      );
     });
 };
 

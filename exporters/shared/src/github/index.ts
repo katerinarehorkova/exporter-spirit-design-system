@@ -3,6 +3,7 @@ export {
   addDeliverOptions,
   assertFlagsHaveValues,
   DELIVER_FLAGS_REQUIRING_VALUE,
+  formatDeliveryMessage,
   readOption,
   runDeliver,
   type DeliverCliDependencies,
@@ -28,7 +29,16 @@ export { deliverPullRequest, type PullRequestDeliveryOptions, type PullRequestDe
 export { inspectRepositories, type DiscoverRepositoriesOptions, type RepositoryInspection } from './discover';
 export { ConfigError } from './errors';
 export { createGitClient, runGitCommand, type GitClient, type GitCommand } from './git';
-export { formatGitHubActionsOutput } from './output';
+export {
+  appendGitHubStepSummary,
+  formatDeliveryStepSummary,
+  formatDiscoverStepSummary,
+  formatGitHubActionsOutput,
+  formatSyncStepSummary,
+  type DeliveryStepSummaryOptions,
+  type DiscoverStepSummaryOptions,
+  type SyncStepSummaryOptions,
+} from './output';
 export {
   assertContainedInRoot,
   assertNoSymlinkComponents,

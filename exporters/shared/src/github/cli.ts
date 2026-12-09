@@ -1,10 +1,26 @@
-import { deliverPullRequest } from './deliver';
+import { deliverPullRequest, type PullRequestDeliveryResult } from './deliver';
 import { ConfigError } from './errors';
+import { appendGitHubStepSummary, formatDeliveryStepSummary } from './output';
 
 export interface DeliverCliDependencies {
   deliver?: typeof deliverPullRequest;
   githubToken?: string;
+  writeSummary?: (path: string, contents: string) => Promise<void>;
 }
+
+/**
+ * Builds the console message for a delivery result, including the pull request number when one was opened or updated.
+ *
+ * @param label - Name of the delivered changes, for example `Token`.
+ * @param result - Delivery outcome.
+ */
+export const formatDeliveryMessage = (label: string, result: PullRequestDeliveryResult): string => {
+  const pullRequest = result.pullRequestNumber === undefined ? '' : ` (pull request #${result.pullRequestNumber})`;
+
+  return result.changed
+    ? `${label} changes delivered${pullRequest}.`
+    : `No ${label.toLowerCase()} changes to deliver${pullRequest}.`;
+};
 
 export const DELIVER_FLAGS_REQUIRING_VALUE = [
   '--app-slug',
@@ -110,7 +126,15 @@ export const runDeliver = async (
     token: options.githubToken ?? process.env.GH_TOKEN ?? '',
   });
 
-  log(result.changed ? `${label} changes delivered.` : `No ${label.toLowerCase()} changes to deliver.`);
+  log(formatDeliveryMessage(label, result));
+  await appendGitHubStepSummary(
+    formatDeliveryStepSummary({
+      changed: result.changed,
+      label,
+      pullRequestNumber: result.pullRequestNumber,
+    }),
+    options.writeSummary,
+  );
 };
 
 /**
