@@ -782,6 +782,44 @@ describe('deliverPullRequest', () => {
     expect((fetchMock.mock.calls[3]?.[1] as RequestInit).method).toBe('POST');
   });
 
+  it('should start a new sync from the base when a merged pull request left a fully merged branch', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(response({ object: { sha: OLD_SHA } }))
+      .mockResolvedValueOnce(
+        response([
+          {
+            merged_at: '2026-09-01T00:00:00Z',
+            number: 17,
+            state: 'closed',
+            user: { login: 'spirit-assets[bot]' },
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(compareResponse([]))
+      .mockResolvedValueOnce(response({ number: 32 }));
+    const git = createChangedExistingBranchGit();
+
+    await expect(
+      deliverPullRequest(createOptions(), {
+        fetch: fetchMock as unknown as typeof fetch,
+        git,
+        readBody: async () => 'body',
+      }),
+    ).resolves.toEqual({ changed: true, pullRequestNumber: 32 });
+
+    expect(git).toHaveBeenCalledWith(
+      ['fetch', '--no-tags', '--depth=1', 'origin', 'refs/heads/main'],
+      expect.any(Object),
+    );
+    expect(git).toHaveBeenCalledWith(['commit', '-m', 'chore(icons): sync icons'], expect.any(Object));
+    expect(git).not.toHaveBeenCalledWith(
+      expect.arrayContaining(['commit', expect.stringMatching(/^--fixup/)]),
+      expect.anything(),
+    );
+    expect((fetchMock.mock.calls[3]?.[1] as RequestInit).method).toBe('POST');
+  });
+
   it('rejects a non-fast-forward push without forcing the branch or updating the pull request', async () => {
     const fetchImplementation = jest
       .fn()

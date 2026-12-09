@@ -48,6 +48,8 @@ describe('assertRelativeOutputPath', () => {
     expect(() => assertRelativeOutputPath('../escape')).toThrow(/\.\./);
     expect(() => assertRelativeOutputPath('a/./b')).toThrow(/"\." path segments/);
     expect(() => assertRelativeOutputPath('a//b')).toThrow(/empty path segments/);
+    expect(() => assertRelativeOutputPath('.git')).toThrow(/Git metadata/);
+    expect(() => assertRelativeOutputPath('a/.GIT/hooks')).toThrow(/Git metadata/);
     expect(() => assertRelativeOutputPath('packages/icons/src/svg')).not.toThrow();
   });
 });

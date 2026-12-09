@@ -1,6 +1,10 @@
 import { appendFile } from 'node:fs/promises';
 
-import { ensureLibraryPublishWebhooks, formatGitHubActionsOutput, readOption } from '@alma-oss/spirit-exporter-shared/github';
+import {
+  ensureLibraryPublishWebhooks,
+  formatGitHubActionsOutput,
+  readOption,
+} from '@alma-oss/spirit-exporter-shared/github';
 
 import {
   createBaseProgram,
@@ -29,6 +33,25 @@ interface WebhooksCliOptions {
   dryRun?: string | boolean;
 }
 
+/**
+ * Reads a boolean flag: the bare flag and `=true` enable it, `=false` disables it, anything else is refused so an
+ * ambiguous dry run can never become a live run.
+ *
+ * @param value - Parsed flag value.
+ * @param flag - Flag name for the error message.
+ */
+const readBooleanFlag = (value: string | boolean | undefined, flag: string): boolean => {
+  if (value === undefined || value === false || value === 'false') {
+    return false;
+  }
+
+  if (value === true || value === 'true') {
+    return true;
+  }
+
+  throw new ConfigError(`${flag} must be true or false.`);
+};
+
 const FLAGS_REQUIRING_VALUE = [...SYNC_FLAGS_REQUIRING_VALUE, '--file-key'];
 
 const createProgram = (options: CliOptions, log: (message: string) => void, logError: (message: string) => void) => {
@@ -40,7 +63,7 @@ const createProgram = (options: CliOptions, log: (message: string) => void, logE
     .option('--dry-run', 'Only report the webhooks that would be created')
     .action(async (opts: WebhooksCliOptions) => {
       const optionValues = opts as WebhooksCliOptions & Record<string, string | boolean | undefined>;
-      const dryRun = (optionValues.dryRun ?? optionValues['dry-run']) === true;
+      const dryRun = readBooleanFlag(optionValues.dryRun ?? optionValues['dry-run'], '--dry-run');
       const fileKeys = await (options.discoverKeys ?? discoverFileKeys)({
         appId: process.env.GH_APP_CLIENT_ID,
         log: logError,

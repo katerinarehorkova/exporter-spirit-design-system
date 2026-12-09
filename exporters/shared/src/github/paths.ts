@@ -81,4 +81,8 @@ export const assertRelativeOutputPath = (out: string): void => {
   if (segments.includes('')) {
     throw new ConfigError('Config target "out" must not contain empty path segments.');
   }
+
+  if (segments.some((segment) => segment.toLowerCase() === '.git')) {
+    throw new ConfigError('Config target "out" must not contain Git metadata directories.');
+  }
 };

@@ -458,6 +458,36 @@ describe('runCli webhooks', () => {
     );
   });
 
+  it.each([
+    ['--dry-run=true', true],
+    ['--dry-run=false', false],
+  ])('should read %s as an explicit boolean', async (flag, expected) => {
+    const ensureWebhooks = jest.fn().mockResolvedValue({ created: 0, existing: 0, reactivated: 0 });
+
+    await runCli(['webhooks', flag], {
+      discoverKeys: jest.fn().mockResolvedValue([]),
+      ensureWebhooks,
+      log: jest.fn(),
+      token: 'figma-token',
+    });
+
+    expect(ensureWebhooks).toHaveBeenCalledWith(expect.objectContaining({ dryRun: expected }));
+  });
+
+  it('should refuse an ambiguous dry run value without issuing webhook writes', async () => {
+    const ensureWebhooks = jest.fn();
+
+    await expect(
+      runCli(['webhooks', '--dry-run=maybe'], {
+        discoverKeys: jest.fn().mockResolvedValue([]),
+        ensureWebhooks,
+        log: jest.fn(),
+        token: 'figma-token',
+      }),
+    ).rejects.toThrow('--dry-run must be true or false.');
+    expect(ensureWebhooks).not.toHaveBeenCalled();
+  });
+
   it('should create webhooks unless it is a dry run and read the Figma token from the environment', async () => {
     const ensureWebhooks = jest.fn().mockResolvedValue({ created: 0, existing: 1, reactivated: 0 });
     const originalToken = process.env.FIGMA_ACCESS_TOKEN;
