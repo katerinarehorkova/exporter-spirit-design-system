@@ -58,6 +58,16 @@ describe('parseTokenTargets', () => {
       '"tokens.targets[0].out" must contain only safe characters',
     ],
     [
+      'out is a Git metadata directory',
+      { targets: [{ fileKey: 'k', brand: 'B', out: '.git' }] },
+      '"tokens.targets[0].out" must not contain Git metadata directories',
+    ],
+    [
+      'out is inside a Git metadata directory in another case',
+      { targets: [{ fileKey: 'k', brand: 'B', out: 'sub/.GIT/hooks' }] },
+      '"tokens.targets[0].out" must not contain Git metadata directories',
+    ],
+    [
       'a template has an unknown placeholder',
       { targets: [{ fileKey: 'k', brand: 'B', out: 'o', branch: 'x-{nope}' }] },
       'unknown placeholder {nope}',

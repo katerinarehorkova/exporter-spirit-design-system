@@ -60,6 +60,10 @@ const assertRelativeOutputPath = (out: string, label: string, configPath: string
       `Spirit config at ${configPath}: "${label}.out" must not contain empty, "." or ".." path segments.`,
     );
   }
+
+  if (segments.some((segment) => segment.toLowerCase() === '.git')) {
+    throw new ConfigError(`Spirit config at ${configPath}: "${label}.out" must not contain Git metadata directories.`);
+  }
 };
 
 const readTemplate = (target: Record<string, unknown>, field: string, label: string, configPath: string) => {
