@@ -430,7 +430,7 @@ assets. A library publish of a file whose key matches a target syncs the generat
         "font": {
           "replacements": [{ "search": "Inter", "replace": "General Sans" }]
         },
-        "branch": "chore/figma-tokens-sync-{brand}",
+        "branch": "chore/figma-tokens-sync-{slug}",
         "commitMessage": "chore(tokens): sync {brand} tokens from Figma",
         "pullRequestTitle": "chore(tokens): sync {brand} tokens from Figma"
       }
