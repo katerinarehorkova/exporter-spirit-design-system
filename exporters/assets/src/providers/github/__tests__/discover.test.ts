@@ -673,6 +673,56 @@ describe('discoverPublishTargets', () => {
     expect(assetsOnly.tokens).toEqual([]);
   });
 
+  it('should apply section-level tokens git templates before target overrides', async () => {
+    const config = JSON.stringify({
+      tokens: {
+        branch: 'feature/figma-tokens-sync-{brand}',
+        commitMessage: 'chore(tokens): sync {brand} tokens from Figma #UPDATE',
+        pullRequestTitle: 'Chore(tokens): Sync {brand} tokens from Figma',
+        targets: [
+          { fileKey: 'tokens-file', brand: 'Prace', out: 'packages/design-tokens/prace.cz' },
+          {
+            fileKey: 'tokens-file',
+            brand: 'Jobs',
+            out: 'packages/design-tokens/jobs.cz',
+            branch: 'override/{slug}',
+          },
+        ],
+      },
+    });
+    const result = await discover(config, 'tokens-file');
+
+    expect(
+      result.tokens.map(({ brand, branch, commitMessage, title }) => ({ brand, branch, commitMessage, title })),
+    ).toEqual([
+      {
+        brand: 'Prace',
+        branch: 'feature/figma-tokens-sync-Prace',
+        commitMessage: 'chore(tokens): sync Prace tokens from Figma #UPDATE',
+        title: 'Chore(tokens): Sync Prace tokens from Figma',
+      },
+      {
+        brand: 'Jobs',
+        branch: 'override/spirit-design-system-packages-design-tokens-jobs-cz',
+        commitMessage: 'chore(tokens): sync Jobs tokens from Figma #UPDATE',
+        title: 'Chore(tokens): Sync Jobs tokens from Figma',
+      },
+    ]);
+  });
+
+  it('should skip a repository when a section-level tokens template is invalid', async () => {
+    const messages: string[] = [];
+    const config = JSON.stringify({
+      tokens: {
+        branch: 'feature/{nope}',
+        targets: [{ fileKey: 'tokens-file', brand: 'Spirit', out: 'tokens' }],
+      },
+    });
+
+    await expect(discover(config, 'tokens-file', messages)).resolves.toEqual({ assets: [], tokens: [] });
+    expect(messages.join('\n')).toContain('unknown placeholder {nope}');
+  });
+
   it('should sync nothing for a file key no repository configures', async () => {
     const messages: string[] = [];
 

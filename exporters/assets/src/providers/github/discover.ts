@@ -8,7 +8,11 @@ import {
   type DiscoverTarget,
   type RepositoryInspection,
 } from '@alma-oss/spirit-exporter-shared/github';
-import { hasDisjointOutputPaths, parseTokenTargets } from '@alma-oss/spirit-exporter-shared/config';
+import {
+  hasDisjointOutputPaths,
+  parseTokenTargets,
+  parseTokensGitTemplates,
+} from '@alma-oss/spirit-exporter-shared/config';
 
 import { ConfigError } from '../../errors';
 import { tryParseOptInConfig } from '../../repository/optIn';
@@ -53,9 +57,11 @@ const discoverAssetsSection = (inspection: RepositoryInspection, fileKey?: strin
 
 const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: string): DiscoverSection => {
   const { config, configFile, label, log, redact } = inspection;
+  let section;
   let targets;
 
   try {
+    section = parseTokensGitTemplates(config, configFile.path);
     targets = parseTokenTargets(config, configFile.path);
   } catch (error) {
     /* istanbul ignore if -- Parsing converts all validation failures to ConfigError. */
@@ -68,7 +74,7 @@ const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: strin
     return EMPTY_SECTION;
   }
 
-  const all = resolveDiscoverTargets(inspection, {}, targets, DEFAULT_TOKENS_GIT_TEMPLATES);
+  const all = resolveDiscoverTargets(inspection, section, targets, DEFAULT_TOKENS_GIT_TEMPLATES);
   const selected = all.filter((target) => !fileKey || target.fileKey === fileKey);
 
   if (all.length > 0 && selected.length === 0) {

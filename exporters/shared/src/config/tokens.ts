@@ -85,6 +85,41 @@ const readTemplate = (target: Record<string, unknown>, field: string, label: str
   return template;
 };
 
+/** Section-level Git templates under `tokens`, overridden by each target. */
+export type TokensGitTemplates = Pick<TokenTarget, (typeof GIT_TEMPLATE_FIELDS)[number]>;
+
+const readGitTemplates = (source: Record<string, unknown>, label: string, configPath: string): TokensGitTemplates => {
+  const templates: TokensGitTemplates = {};
+
+  GIT_TEMPLATE_FIELDS.forEach((field) => {
+    const template = readTemplate(source, field, label, configPath);
+
+    if (template !== undefined) {
+      templates[field] = template;
+    }
+  });
+
+  return templates;
+};
+
+const readTokensSection = (config: unknown, configPath: string): Record<string, unknown> | undefined => {
+  if (!isRecord(config)) {
+    throw new ConfigError(`Spirit config at ${configPath} must contain a JSON object.`);
+  }
+
+  const { tokens } = config;
+
+  if (tokens === undefined) {
+    return undefined;
+  }
+
+  if (!isRecord(tokens)) {
+    throw new ConfigError(`Spirit config at ${configPath}: "tokens" must be an object.`);
+  }
+
+  return tokens;
+};
+
 const parseTokenTarget = (value: unknown, index: number, configPath: string): TokenTarget => {
   const label = `tokens.targets[${index}]`;
 
@@ -110,17 +145,24 @@ const parseTokenTarget = (value: unknown, index: number, configPath: string): To
 
   assertRelativeOutputPath(out, label, configPath);
 
-  const target: TokenTarget = { fileKey, brand, out };
+  return { fileKey, brand, out, ...readGitTemplates(value, label, configPath) };
+};
 
-  GIT_TEMPLATE_FIELDS.forEach((field) => {
-    const template = readTemplate(value, field, label, configPath);
+/**
+ * Reads and validates section-level `tokens.branch`, `tokens.commitMessage` and `tokens.pullRequestTitle`. A missing
+ * `tokens` key yields an empty object.
+ *
+ * @param config - Parsed Spirit config.
+ * @param configPath - Path of the config file, used in error messages.
+ */
+export const parseTokensGitTemplates = (config: unknown, configPath: string): TokensGitTemplates => {
+  const tokens = readTokensSection(config, configPath);
 
-    if (template !== undefined) {
-      target[field] = template;
-    }
-  });
+  if (!tokens) {
+    return {};
+  }
 
-  return target;
+  return readGitTemplates(tokens, 'tokens', configPath);
 };
 
 /**
@@ -131,18 +173,10 @@ const parseTokenTarget = (value: unknown, index: number, configPath: string): To
  * @param configPath - Path of the config file, used in error messages.
  */
 export const parseTokenTargets = (config: unknown, configPath: string): TokenTarget[] => {
-  if (!isRecord(config)) {
-    throw new ConfigError(`Spirit config at ${configPath} must contain a JSON object.`);
-  }
+  const tokens = readTokensSection(config, configPath);
 
-  const { tokens } = config;
-
-  if (tokens === undefined) {
+  if (!tokens) {
     return [];
-  }
-
-  if (!isRecord(tokens)) {
-    throw new ConfigError(`Spirit config at ${configPath}: "tokens" must be an object.`);
   }
 
   const { targets } = tokens;

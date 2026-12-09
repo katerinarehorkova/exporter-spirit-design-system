@@ -422,6 +422,9 @@ assets. A library publish of a file whose key matches a target syncs the generat
 ```json
 {
   "tokens": {
+    "branch": "feature/figma-tokens-sync-{brand}",
+    "commitMessage": "chore(tokens): sync {brand} tokens from Figma",
+    "pullRequestTitle": "Chore(tokens): Sync {brand} tokens from Figma",
     "targets": [
       {
         "fileKey": "BXRF3VABXQm2TGkL0nwS4i",
@@ -429,10 +432,7 @@ assets. A library publish of a file whose key matches a target syncs the generat
         "out": "packages/design-tokens/src",
         "font": {
           "replacements": [{ "search": "Inter", "replace": "General Sans" }]
-        },
-        "branch": "chore/figma-tokens-sync-{slug}",
-        "commitMessage": "chore(tokens): sync {brand} tokens from Figma",
-        "pullRequestTitle": "chore(tokens): sync {brand} tokens from Figma"
+        }
       }
     ]
   }
@@ -445,7 +445,7 @@ assets. A library publish of a file whose key matches a target syncs the generat
 | `brand`                                       | yes      | Brand to export                                                                      |
 | `out`                                         | yes      | Output directory relative to the repository root, without `.` or `..` segments       |
 | `font.replacements`                           | no       | Ordered font family replacements for this target                                     |
-| `branch`, `commitMessage`, `pullRequestTitle` | no       | Templates with the placeholders `{brand}`, `{out}`, `{owner}`, `{repo}` and `{slug}` |
+| `branch`, `commitMessage`, `pullRequestTitle` | no       | Templates with the placeholders `{brand}`, `{out}`, `{owner}`, `{repo}` and `{slug}`; set them on `tokens` for every target, or on a target to override |
 
 The same `fileKey` can appear for several brands, but a `fileKey`, `brand` and `out` combination must be unique.
 `loadRepositoryTokensConfig` validates the section and fails with the config path and the index of the invalid target.

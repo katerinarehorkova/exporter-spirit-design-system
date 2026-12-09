@@ -1,6 +1,34 @@
-import { hasDisjointOutputPaths, parseTokenTargets } from '../tokens';
+import { hasDisjointOutputPaths, parseTokenTargets, parseTokensGitTemplates } from '../tokens';
 
 const CONFIG_PATH = 'spirit.config.json';
+
+describe('parseTokensGitTemplates', () => {
+  const load = (tokens: unknown) => parseTokensGitTemplates({ tokens }, CONFIG_PATH);
+
+  it('should return an empty object without tokens or templates', () => {
+    expect(load(undefined)).toEqual({});
+    expect(load({ targets: [] })).toEqual({});
+  });
+
+  it('should read section-level git templates', () => {
+    expect(
+      load({
+        branch: 'feature/figma-tokens-sync-{brand}',
+        commitMessage: 'chore(tokens): sync {brand} tokens from Figma #UPDATE',
+        pullRequestTitle: 'Chore(tokens): Sync {brand} tokens from Figma',
+        targets: [{ fileKey: 'k', brand: 'B', out: 'o' }],
+      }),
+    ).toEqual({
+      branch: 'feature/figma-tokens-sync-{brand}',
+      commitMessage: 'chore(tokens): sync {brand} tokens from Figma #UPDATE',
+      pullRequestTitle: 'Chore(tokens): Sync {brand} tokens from Figma',
+    });
+  });
+
+  it('should reject a section template with an unknown placeholder', () => {
+    expect(() => load({ branch: 'x-{nope}', targets: [] })).toThrow('unknown placeholder {nope}');
+  });
+});
 
 describe('parseTokenTargets', () => {
   const load = async (tokens: unknown) => parseTokenTargets({ tokens }, CONFIG_PATH);
