@@ -198,7 +198,7 @@ Do this when the product repository is not yet on the Figma sync path (no Spirit
 2. Install the Spirit GitHub App on the product repository (the same App the assets sync already uses when the repo
    syncs icons).
 3. Add a root `spirit.config.json` with a `tokens.targets` entry (`fileKey`, `brand`, `out`, and any
-   `fontReplacements`). Reuse the existing file if the repo already has one for assets; only append the tokens target.
+   `font.replacements`). Reuse the existing file if the repo already has one for assets; only append the tokens target.
 4. Run **Figma Webhooks** by hand (dry run, then with dry run off) so Figma gets a `LIBRARY_PUBLISH` webhook for the new
    file. Existing webhooks are left alone; the workflow never deletes a webhook.
 5. Run **Figma Library Publish** with the new file key once for the first pull request, or wait for a real library
@@ -211,7 +211,7 @@ already syncs assets or another tokens brand).
 
 1. Give the Spirit `FIGMA_ACCESS_TOKEN` access to the new tokens file if it is not already covered.
 2. Append a `tokens.targets` entry to the existing `spirit.config.json` (`fileKey`, `brand`, `out`, and any
-   `fontReplacements`). Do not install the App again and do not create another Make scenario.
+   `font.replacements`). Do not install the App again and do not create another Make scenario.
 3. Run **Figma Webhooks** by hand (dry run, then with dry run off) for the new file's webhook.
 4. Run **Figma Library Publish** with the new file key once, or wait for a real library publish in Figma.
 
