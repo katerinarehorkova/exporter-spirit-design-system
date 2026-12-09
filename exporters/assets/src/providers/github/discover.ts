@@ -22,26 +22,36 @@ export interface DiscoverPublishTargets {
   tokens: DiscoverTarget[];
 }
 
-const discoverAssetsSection = (inspection: RepositoryInspection, fileKey?: string): DiscoverTarget[] => {
+/** Every resolved target of a config section, and the ones the published Figma file selects. */
+interface DiscoverSection {
+  all: DiscoverTarget[];
+  selected: DiscoverTarget[];
+}
+
+const EMPTY_SECTION: DiscoverSection = { all: [], selected: [] };
+
+const discoverAssetsSection = (inspection: RepositoryInspection, fileKey?: string): DiscoverSection => {
   const { config, configFile, label, log } = inspection;
   const optIn = tryParseOptInConfig(config, configFile.path);
 
   if ('error' in optIn) {
     log(`Skipping ${label}: ${optIn.error}`);
 
-    return [];
+    return EMPTY_SECTION;
   }
+
+  const all = resolveDiscoverTargets(inspection, optIn.config, optIn.config.targets, DEFAULT_ASSETS_GIT_TEMPLATES);
 
   if (fileKey && optIn.config.fileKey !== fileKey) {
     log(`Skipping ${label}: fileKey does not match the published Figma file.`);
 
-    return [];
+    return { all, selected: [] };
   }
 
-  return resolveDiscoverTargets(inspection, optIn.config, optIn.config.targets, DEFAULT_ASSETS_GIT_TEMPLATES);
+  return { all, selected: all };
 };
 
-const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: string): DiscoverTarget[] => {
+const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: string): DiscoverSection => {
   const { config, configFile, label, log, redact } = inspection;
   let targets;
 
@@ -55,16 +65,17 @@ const discoverTokensSection = (inspection: RepositoryInspection, fileKey?: strin
 
     log(redact ? `Skipping ${label}: invalid tokens configuration.` : `Skipping ${label}: ${error.message}`);
 
-    return [];
+    return EMPTY_SECTION;
   }
 
-  const matching = targets.filter((target) => !fileKey || target.fileKey === fileKey);
+  const all = resolveDiscoverTargets(inspection, {}, targets, DEFAULT_TOKENS_GIT_TEMPLATES);
+  const selected = all.filter((target) => !fileKey || target.fileKey === fileKey);
 
-  if (targets.length > 0 && matching.length === 0) {
+  if (all.length > 0 && selected.length === 0) {
     log(`Skipping ${label}: no token target matches the published Figma file.`);
   }
 
-  return resolveDiscoverTargets(inspection, {}, matching, DEFAULT_TOKENS_GIT_TEMPLATES);
+  return { all, selected };
 };
 
 /**
@@ -78,7 +89,7 @@ export const discoverSyncTargets = async ({ fileKey, ...options }: DiscoverSyncT
   include: DiscoverTarget[];
 }> => {
   const include = (
-    await inspectRepositories(options, (inspection) => discoverAssetsSection(inspection, fileKey))
+    await inspectRepositories(options, (inspection) => discoverAssetsSection(inspection, fileKey).selected)
   ).flat();
 
   assertTargetLimit('asset', include);
@@ -106,25 +117,26 @@ export const discoverPublishTargets = async ({
       inspection.log(`Skipping ${inspection.label}: no assets or tokens configuration.`);
     }
 
-    const assets = hasAssets ? discoverAssetsSection(inspection, fileKey) : [];
-    const tokens = hasTokens ? discoverTokensSection(inspection, fileKey) : [];
-    const assetBranches = new Set(assets.map(({ branch }) => branch));
+    // Validate the complete repository config first, so a publish of one file sees the same collisions as a manual run.
+    const assets = hasAssets ? discoverAssetsSection(inspection, fileKey) : EMPTY_SECTION;
+    const tokens = hasTokens ? discoverTokensSection(inspection, fileKey) : EMPTY_SECTION;
+    const assetBranches = new Set(assets.all.map(({ branch }) => branch));
 
-    if (!hasDisjointOutputPaths([...assets, ...tokens])) {
+    if (!hasDisjointOutputPaths([...assets.all, ...tokens.all])) {
       inspection.log(`Skipping ${inspection.label}: resolved output directories overlap across assets and tokens.`);
 
       return { assets: [], tokens: [] };
     }
 
-    if (tokens.some(({ branch }) => assetBranches.has(branch))) {
+    if (tokens.all.some(({ branch }) => assetBranches.has(branch))) {
       inspection.log(`Skipping ${inspection.label}: resolved git branches are not unique across assets and tokens.`);
 
       return { assets: [], tokens: [] };
     }
 
     return {
-      assets,
-      tokens,
+      assets: assets.selected,
+      tokens: tokens.selected,
     };
   });
   const assets = results.flatMap((result) => result.assets);

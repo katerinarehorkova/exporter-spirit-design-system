@@ -651,7 +651,7 @@ describe('discoverPublishTargets', () => {
     expect(result.tokens.map(({ brand, branch, commitMessage }) => ({ brand, branch, commitMessage }))).toEqual([
       {
         brand: 'Spirit',
-        branch: 'chore/figma-tokens-sync-Spirit',
+        branch: 'chore/figma-tokens-sync-spirit-design-system-packages-design-tokens-src',
         commitMessage: 'chore(tokens): sync Spirit tokens from Figma',
       },
       {
@@ -747,6 +747,62 @@ describe('discoverPublishTargets', () => {
     expect(messages).toContain(
       'Skipping alma-oss/spirit-design-system: resolved output directories overlap across assets and tokens.',
     );
+  });
+
+  it.each(['assets-file', 'tokens-file'])(
+    'should skip a repository whose other-file outputs overlap when %s is published',
+    async (publishedFile) => {
+      const messages: string[] = [];
+      const config = JSON.stringify({
+        assets: {
+          fileKey: 'assets-file',
+          targets: [{ brand: 'Spirit', out: 'tokens/icons', assets: ['icons'], branch: 'chore/assets' }],
+        },
+        tokens: {
+          targets: [{ fileKey: 'tokens-file', brand: 'Spirit', out: 'tokens', branch: 'chore/tokens' }],
+        },
+      });
+
+      await expect(discover(config, publishedFile, messages)).resolves.toEqual({ assets: [], tokens: [] });
+      expect(messages).toContain(
+        'Skipping alma-oss/spirit-design-system: resolved output directories overlap across assets and tokens.',
+      );
+    },
+  );
+
+  it('should keep targets of different files that share a brand, each on its own branch', async () => {
+    const messages: string[] = [];
+    const config = JSON.stringify({
+      tokens: {
+        targets: [
+          { fileKey: 'file-a', brand: 'Spirit', out: 'a' },
+          { fileKey: 'file-b', brand: 'Spirit', out: 'b' },
+        ],
+      },
+    });
+    const result = await discover(config, 'file-a', messages);
+
+    expect(result.tokens.map(({ fileKey, out }) => ({ fileKey, out }))).toEqual([{ fileKey: 'file-a', out: 'a' }]);
+    expect(messages).toEqual([]);
+
+    const all = await discover(config);
+
+    expect(new Set(all.tokens.map(({ branch }) => branch)).size).toBe(2);
+  });
+
+  it('should skip a repository whose token targets explicitly resolve to the same branch', async () => {
+    const messages: string[] = [];
+    const config = JSON.stringify({
+      tokens: {
+        targets: [
+          { fileKey: 'file-a', brand: 'Spirit', out: 'a', branch: 'chore/tokens' },
+          { fileKey: 'file-b', brand: 'Spirit', out: 'b', branch: 'chore/tokens' },
+        ],
+      },
+    });
+
+    await expect(discover(config, 'file-a', messages)).resolves.toEqual({ assets: [], tokens: [] });
+    expect(messages).toContain('Skipping alma-oss/spirit-design-system: resolved git branches are not unique.');
   });
 
   it('should redact an invalid tokens section', async () => {
